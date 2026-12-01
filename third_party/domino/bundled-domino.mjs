@@ -4075,72 +4075,202 @@ function requireStyle_parser () {
 	 * @returns An array of style property name and value pairs, e.g. `['color', 'red', 'height',
 	 * 'auto']`
 	 */
+	function isCssWhitespace(c) {
+	  return c === 32 || c === 9 || c === 10 || c === 13 || c === 12;
+	}
+
+	function isHexDigit(c) {
+	  return (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
+	}
+
 	function parse(value) {
 	  // we use a string array here instead of a string map
 	  // because a string-map is not guaranteed to retain the
 	  // order of the entries whereas a string array can be
 	  // constructed in a [key, value, key, value] format.
 	  const styles = [];
+	  const len = value.length;
 	  let i = 0;
 	  let parenDepth = 0;
+	  let bracketDepth = 0;
+	  let braceDepth = 0;
 	  let quote = 0; /* Char.QuoteNone */
+	  // 0 = token boundary, 1/2/3 = matched u/ur/url, -1 = inside ident/#/@/\/non-ASCII
+	  let urlState = 0;
 	  let valueStart = 0;
 	  let propStart = 0;
 	  let currentProp = null;
-	  while (i < value.length) {
+	  while (i < len) {
 	    const token = value.charCodeAt(i++);
+	    if (quote !== 0) {
+	      if (token === 92 /* Char.BackSlash */) {
+	        if (i < len) i++;
+	      } else if (token === quote) {
+	        quote = 0 /* Char.QuoteNone */;
+	        urlState = 0;
+	      }
+	      continue;
+	    }
+
 	    switch (token) {
-	      case 40 /* Char.OpenParen */:
+	      case 92 /* Char.BackSlash */:
+	        if (i < len) {
+	          const next = value.charCodeAt(i++);
+	          if (isHexDigit(next)) {
+	            let count = 1;
+	            while (count < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
+	              i++;
+	              count++;
+	            }
+	            if (i < len) {
+	              const ws = value.charCodeAt(i);
+	              if (ws === 13 && i + 1 < len && value.charCodeAt(i + 1) === 10) {
+	                i += 2;
+	              } else if (isCssWhitespace(ws)) {
+	                i++;
+	              }
+	            }
+	          }
+	        }
+	        urlState = -1;
+	        break;
+	      case 60 /* Char.LessThan */:
+	        if (
+	          i + 2 < len &&
+	          value.charCodeAt(i) === 33 &&
+	          value.charCodeAt(i + 1) === 45 &&
+	          value.charCodeAt(i + 2) === 45
+	        ) {
+	          i += 3;
+	        }
+	        urlState = 0;
+	        break;
+	      case 45 /* Char.Minus */:
+	        if (
+	          urlState === 0 &&
+	          i + 1 < len &&
+	          value.charCodeAt(i) === 45 &&
+	          value.charCodeAt(i + 1) === 62
+	        ) {
+	          i += 2;
+	          urlState = 0;
+	        } else {
+	          urlState = -1;
+	        }
+	        break;
+	      case 35 /* Char.Hash */:
+	      case 64 /* Char.At */:
+	        urlState = -1;
+	        break;
+	      case 47 /* Char.Slash */:
+	        if (i < len && value.charCodeAt(i) === 42 /* Char.Asterisk */) {
+	          const end = value.indexOf('*/', i + 1);
+	          i = end === -1 ? len : end + 2;
+	        }
+	        urlState = 0;
+	        break;
+	      case 40 /* Char.OpenParen */: {
+	        const isUrl = urlState === 3;
+	        urlState = 0;
+	        if (isUrl) {
+	          let j = i;
+	          while (j < len && isCssWhitespace(value.charCodeAt(j))) {
+	            j++;
+	          }
+	          const next = j < len ? value.charCodeAt(j) : 0;
+	          if (next !== 34 /* Char.QuoteDouble */ && next !== 39 /* Char.QuoteSingle */) {
+	            // Unquoted url(...) — scan until unescaped ')' without treating /* as a comment
+	            i = j;
+	            while (i < len) {
+	              const c = value.charCodeAt(i++);
+	              if (c === 92 /* Char.BackSlash */) {
+	                if (i < len) i++;
+	              } else if (c === 41 /* Char.CloseParen */) {
+	                break;
+	              }
+	            }
+	            break;
+	          }
+	        }
 	        parenDepth++;
 	        break;
+	      }
 	      case 41 /* Char.CloseParen */:
-	        parenDepth--;
+	        if (parenDepth > 0) parenDepth--;
+	        urlState = 0;
+	        break;
+	      case 91 /* Char.OpenBracket */:
+	        bracketDepth++;
+	        urlState = 0;
+	        break;
+	      case 93 /* Char.CloseBracket */:
+	        if (bracketDepth > 0) bracketDepth--;
+	        urlState = 0;
+	        break;
+	      case 123 /* Char.OpenBrace */:
+	        braceDepth++;
+	        urlState = 0;
+	        break;
+	      case 125 /* Char.CloseBrace */:
+	        if (braceDepth > 0) braceDepth--;
+	        urlState = 0;
 	        break;
 	      case 39 /* Char.QuoteSingle */:
-	        // valueStart needs to be there since prop values don't
-	        // have quotes in CSS
-	        if (quote === 0 /* Char.QuoteNone */) {
-	          quote = 39 /* Char.QuoteSingle */;
-	        } else if (
-	          quote === 39 /* Char.QuoteSingle */ &&
-	          value.charCodeAt(i - 1) !== 92 /* Char.BackSlash */
-	        ) {
-	          quote = 0 /* Char.QuoteNone */;
-	        }
+	        quote = 39 /* Char.QuoteSingle */;
+	        urlState = 0;
 	        break;
 	      case 34 /* Char.QuoteDouble */:
-	        // same logic as above
-	        if (quote === 0 /* Char.QuoteNone */) {
-	          quote = 34 /* Char.QuoteDouble */;
-	        } else if (
-	          quote === 34 /* Char.QuoteDouble */ &&
-	          value.charCodeAt(i - 1) !== 92 /* Char.BackSlash */
-	        ) {
-	          quote = 0 /* Char.QuoteNone */;
-	        }
+	        quote = 34 /* Char.QuoteDouble */;
+	        urlState = 0;
 	        break;
 	      case 58 /* Char.Colon */:
 	        if (
 	          !currentProp &&
 	          parenDepth === 0 &&
-	          quote === 0 /* Char.QuoteNone */
+	          bracketDepth === 0 &&
+	          braceDepth === 0
 	        ) {
 	          currentProp = hyphenate(value.substring(propStart, i - 1).trim());
 	          valueStart = i;
 	        }
+	        urlState = 0;
 	        break;
 	      case 59 /* Char.Semicolon */:
 	        if (
 	          currentProp &&
 	          valueStart > 0 &&
 	          parenDepth === 0 &&
-	          quote === 0 /* Char.QuoteNone */
+	          bracketDepth === 0 &&
+	          braceDepth === 0
 	        ) {
 	          const styleVal = value.substring(valueStart, i - 1).trim();
 	          styles.push(currentProp, styleVal);
 	          propStart = i;
 	          valueStart = 0;
 	          currentProp = null;
+	        }
+	        urlState = 0;
+	        break;
+	      default:
+	        if (
+	          (token >= 97 && token <= 122) ||
+	          (token >= 65 && token <= 90) ||
+	          (token >= 48 && token <= 57) ||
+	          token === 95 ||
+	          token >= 0x80
+	        ) {
+	          const lower = token | 32;
+	          if (urlState === 0 && lower === 117 /* u */) {
+	            urlState = 1;
+	          } else if (urlState === 1 && lower === 114 /* r */) {
+	            urlState = 2;
+	          } else if (urlState === 2 && lower === 108 /* l */) {
+	            urlState = 3;
+	          } else {
+	            urlState = -1;
+	          }
+	        } else {
+	          urlState = 0;
 	        }
 	        break;
 	    }
@@ -4205,6 +4335,533 @@ function requireCSSStyleDeclaration () {
 	}
 
 	const IMPORTANT_BANG = '!important';
+	const VALID_PROPERTY_NAME_RE =
+	  /^(?:--(?:[a-z0-9_-]|[\u00b7\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u037d\u037f-\u1fff\u200c-\u200d\u203f-\u2040\u2070-\u218f\u2c00-\u2fef\u3001-\ud7ff\uf900-\ufdcf\ufdf0-\ufffd]|[\ud800-\udbff][\udc00-\udfff])+|-?[a-z_][a-z0-9_-]*)$/;
+	const SIMPLE_VALUE_RE = /^[^;'"()[\]{}\\!]+$/;
+
+	// Unrolled sticky chunk matchers for fast O(n) scanning of unescaped runs
+	const CSS_DQUOTE_CHUNK_RE = /[^"\\\n\r\f]+/y;
+	const CSS_SQUOTE_CHUNK_RE = /[^'\\\n\r\f]+/y;
+	const CSS_URL_CHUNK_RE = /[^'"()\\ \t\n\r\f\x00-\x08\x0b\x0e-\x1f\x7f]+/y;
+
+	function isValidPropertyName(property) {
+	  return VALID_PROPERTY_NAME_RE.test(property);
+	}
+
+	function isCssWhitespace(c) {
+	  return c === 32 || c === 9 || c === 10 || c === 13 || c === 12;
+	}
+
+	function isHexDigit(c) {
+	  return (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
+	}
+
+	function isAsciiIdentChar(c) {
+	  return (
+	    (c >= 97 && c <= 122) ||
+	    (c >= 65 && c <= 90) ||
+	    (c >= 48 && c <= 57) ||
+	    c === 45 ||
+	    c === 95
+	  );
+	}
+
+	// CSS Syntax Level 3 non-ASCII ident code points (BMP range; supplementary planes handled via surrogate pairs)
+	function isNonAsciiIdentBmp(c) {
+	  return (
+	    c === 0x00b7 ||
+	    (c >= 0x00c0 && c <= 0x00d6) ||
+	    (c >= 0x00d8 && c <= 0x00f6) ||
+	    (c >= 0x00f8 && c <= 0x037d) ||
+	    (c >= 0x037f && c <= 0x1fff) ||
+	    c === 0x200c ||
+	    c === 0x200d ||
+	    c === 0x203f ||
+	    c === 0x2040 ||
+	    (c >= 0x2070 && c <= 0x218f) ||
+	    (c >= 0x2c00 && c <= 0x2fef) ||
+	    (c >= 0x3001 && c <= 0xd7ff) ||
+	    (c >= 0xf900 && c <= 0xfdcf) ||
+	    (c >= 0xfdf0 && c <= 0xfffd)
+	  );
+	}
+
+	function isAsciiIdentStart(c) {
+	  return (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c === 95;
+	}
+
+	function isNonAsciiIdentAt(value, i, len) {
+	  const c = value.charCodeAt(i);
+	  if (isNonAsciiIdentBmp(c)) {
+	    return true;
+	  }
+	  if (c >= 0xd800 && c <= 0xdbff && i + 1 < len) {
+	    const low = value.charCodeAt(i + 1);
+	    return low >= 0xdc00 && low <= 0xdfff;
+	  }
+	  return false;
+	}
+
+	function isValidEscapeAt(value, i, len) {
+	  if (i >= len || value.charCodeAt(i) !== 92 || i + 1 >= len) {
+	    return false;
+	  }
+	  const next = value.charCodeAt(i + 1);
+	  return next !== 10 && next !== 13 && next !== 12;
+	}
+
+	function startsIdentSequence(value, i, len) {
+	  if (i >= len) {
+	    return false;
+	  }
+	  const c = value.charCodeAt(i);
+	  if (c === 45) {
+	    if (i + 1 >= len) {
+	      return false;
+	    }
+	    const next = value.charCodeAt(i + 1);
+	    return (
+	      next === 45 ||
+	      isAsciiIdentStart(next) ||
+	      (next >= 0x80 && isNonAsciiIdentAt(value, i + 1, len)) ||
+	      isValidEscapeAt(value, i + 1, len)
+	    );
+	  }
+	  return (
+	    isAsciiIdentStart(c) ||
+	    (c >= 0x80 && isNonAsciiIdentAt(value, i, len)) ||
+	    isValidEscapeAt(value, i, len)
+	  );
+	}
+
+	function consumeIdentSequence(value, i, len) {
+	  while (i < len) {
+	    const c = value.charCodeAt(i);
+	    if (isAsciiIdentChar(c)) {
+	      i++;
+	    } else if (c === 92) {
+	      if (i + 1 >= len) {
+	        return -1;
+	      }
+	      const next = value.charCodeAt(i + 1);
+	      if (next === 10 || next === 13 || next === 12) {
+	        return -1;
+	      }
+	      i += 2;
+	      if (isHexDigit(next)) {
+	        i = consumeHexEscapeTail(value, i, len);
+	      }
+	    } else if (c >= 0x80) {
+	      if (isNonAsciiIdentBmp(c)) {
+	        i++;
+	      } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < len) {
+	        const low = value.charCodeAt(i + 1);
+	        if (low >= 0xdc00 && low <= 0xdfff) {
+	          i += 2;
+	        } else {
+	          break;
+	        }
+	      } else {
+	        break;
+	      }
+	    } else {
+	      break;
+	    }
+	  }
+	  return i;
+	}
+
+	function consumeHexEscapeTail(value, i, len) {
+	  // Assumes 1 hex digit was already consumed at i - 1; consume up to 5 more + optional whitespace
+	  let count = 1;
+	  while (count < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
+	    i++;
+	    count++;
+	  }
+	  if (i < len) {
+	    const ws = value.charCodeAt(i);
+	    if (ws === 13 && i + 1 < len && value.charCodeAt(i + 1) === 10) {
+	      i += 2;
+	    } else if (isCssWhitespace(ws)) {
+	      i++;
+	    }
+	  }
+	  return i;
+	}
+
+	function scanCssString(value, i, len, quoteChar) {
+	  const chunkRe = quoteChar === 34 ? CSS_DQUOTE_CHUNK_RE : CSS_SQUOTE_CHUNK_RE;
+	  i++; // skip opening quote
+	  while (i < len) {
+	    chunkRe.lastIndex = i;
+	    if (chunkRe.test(value)) {
+	      i = chunkRe.lastIndex;
+	    }
+	    if (i >= len) {
+	      return -1;
+	    }
+	    const c = value.charCodeAt(i);
+	    if (c === quoteChar) {
+	      return i + 1;
+	    }
+	    if (c === 92) {
+	      i++;
+	      if (i >= len) {
+	        return -1;
+	      }
+	      const next = value.charCodeAt(i);
+	      if (next === 13 && i + 1 < len && value.charCodeAt(i + 1) === 10) {
+	        i += 2;
+	      } else if (isHexDigit(next)) {
+	        i = consumeHexEscapeTail(value, i + 1, len);
+	      } else {
+	        i++;
+	      }
+	    } else {
+	      // Unescaped newline (\n, \r, \f) -> <bad-string-token>
+	      return -1;
+	    }
+	  }
+	  return -1;
+	}
+
+	function scanUnquotedUrl(value, i, len) {
+	  i++; // skip '('
+	  while (i < len && isCssWhitespace(value.charCodeAt(i))) {
+	    i++;
+	  }
+	  if (i < len && value.charCodeAt(i) === 41) {
+	    return i + 1;
+	  }
+	  while (i < len) {
+	    CSS_URL_CHUNK_RE.lastIndex = i;
+	    if (CSS_URL_CHUNK_RE.test(value)) {
+	      i = CSS_URL_CHUNK_RE.lastIndex;
+	    }
+	    if (i >= len) {
+	      return -1;
+	    }
+	    const c = value.charCodeAt(i);
+	    if (c === 92) {
+	      i++;
+	      if (i >= len) {
+	        return -1;
+	      }
+	      const next = value.charCodeAt(i);
+	      if (next === 10 || next === 13 || next === 12) {
+	        return -1;
+	      }
+	      if (isHexDigit(next)) {
+	        i = consumeHexEscapeTail(value, i + 1, len);
+	      } else {
+	        i++;
+	      }
+	    } else {
+	      break;
+	    }
+	  }
+	  while (i < len && isCssWhitespace(value.charCodeAt(i))) {
+	    i++;
+	  }
+	  if (i < len && value.charCodeAt(i) === 41) {
+	    return i + 1;
+	  }
+	  return -1;
+	}
+
+	function isImportantIdent(value, start, end) {
+	  if (end - start !== 9) {
+	    return false;
+	  }
+	  return (
+	    (value.charCodeAt(start) | 32) === 105 && // i
+	    (value.charCodeAt(start + 1) | 32) === 109 && // m
+	    (value.charCodeAt(start + 2) | 32) === 112 && // p
+	    (value.charCodeAt(start + 3) | 32) === 111 && // o
+	    (value.charCodeAt(start + 4) | 32) === 114 && // r
+	    (value.charCodeAt(start + 5) | 32) === 116 && // t
+	    (value.charCodeAt(start + 6) | 32) === 97 && // a
+	    (value.charCodeAt(start + 7) | 32) === 110 && // n
+	    (value.charCodeAt(start + 8) | 32) === 116 // t
+	  );
+	}
+
+	/**
+	 * Validates that a CSS property value represents a single declaration value
+	 * without top-level semicolons, unbalanced delimiters/quotes/comments,
+	 * malformed tokens, or trailing `!important` priority.
+	 */
+	function isValidStyleValue(value) {
+	  if (SIMPLE_VALUE_RE.test(value) && value.indexOf('/*') === -1) {
+	    return true;
+	  }
+
+	  const len = value.length;
+	  let stack = null;
+	  // 0 = normal, 1 = last top-level token was '!', 2 = trailing '!important' (or escaped)
+	  let importantState = 0;
+	  // Tracks whether the immediately preceding token was a U+0000, lone surrogate, or
+	  // non-ASCII non-ident delimiter that some engines (or HTML/CSS preprocessing) treat
+	  // as an ident code point, creating a url(...) tokenization differential.
+	  let prevAmbiguousUrlPrefix = false;
+	  let i = 0;
+
+	  while (i < len) {
+	    const ch = value.charCodeAt(i);
+
+	    // Whitespace (ignored for !important tracking)
+	    if (isCssWhitespace(ch)) {
+	      prevAmbiguousUrlPrefix = false;
+	      i++;
+	      while (i < len && isCssWhitespace(value.charCodeAt(i))) {
+	        i++;
+	      }
+	      continue;
+	    }
+
+	    // CSS comment: /* ... */ (unclosed /* is invalid)
+	    if (ch === 47 && i + 1 < len && value.charCodeAt(i + 1) === 42) {
+	      const end = value.indexOf('*/', i + 2);
+	      if (end === -1) {
+	        return false;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i = end + 2;
+	      continue;
+	    }
+
+	    // String token: "..." or '...' (unclosed or unescaped newline is invalid)
+	    if (ch === 34 || ch === 39) {
+	      const end = scanCssString(value, i, len, ch);
+	      if (end === -1) {
+	        return false;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      if (!stack || stack.length === 0) {
+	        importantState = 0;
+	      }
+	      i = end;
+	      continue;
+	    }
+
+	    // Top-level semicolon is invalid in a single-property value
+	    if (ch === 59 && (!stack || stack.length === 0)) {
+	      return false;
+	    }
+
+	    // Brackets: (), [], {}
+	    if (ch === 40 || ch === 91 || ch === 123) {
+	      const close = ch === 40 ? 41 : ch === 91 ? 93 : 125;
+	      if (!stack) {
+	        stack = [close];
+	        importantState = 0;
+	      } else {
+	        if (stack.length === 0) {
+	          importantState = 0;
+	        }
+	        stack.push(close);
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i++;
+	      continue;
+	    }
+	    if (ch === 41 || ch === 93 || ch === 125) {
+	      if (!stack || stack.length === 0 || stack.pop() !== ch) {
+	        return false;
+	      }
+	      if (stack.length === 0) {
+	        importantState = 0;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i++;
+	      continue;
+	    }
+
+	    // <CDO-token> `<!--` and <CDC-token> `-->` (must be consumed before ident matching)
+	    if (
+	      ch === 60 &&
+	      i + 3 < len &&
+	      value.charCodeAt(i + 1) === 33 &&
+	      value.charCodeAt(i + 2) === 45 &&
+	      value.charCodeAt(i + 3) === 45
+	    ) {
+	      if (!stack || stack.length === 0) {
+	        importantState = 0;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i += 4;
+	      continue;
+	    }
+	    if (
+	      ch === 45 &&
+	      i + 2 < len &&
+	      value.charCodeAt(i + 1) === 45 &&
+	      value.charCodeAt(i + 2) === 62
+	    ) {
+	      if (!stack || stack.length === 0) {
+	        importantState = 0;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i += 3;
+	      continue;
+	    }
+
+	    // <hash-token> `#<ident>` (CSS Syntax Level 3 §4.3.1)
+	    if (ch === 35 && i + 1 < len) {
+	      const next = value.charCodeAt(i + 1);
+	      if (
+	        isAsciiIdentChar(next) ||
+	        (next >= 0x80 && isNonAsciiIdentAt(value, i + 1, len)) ||
+	        isValidEscapeAt(value, i + 1, len)
+	      ) {
+	        const end = consumeIdentSequence(value, i + 1, len);
+	        if (end === -1) {
+	          return false;
+	        }
+	        if (!stack || stack.length === 0) {
+	          importantState = 0;
+	        }
+	        prevAmbiguousUrlPrefix = false;
+	        i = end;
+	        continue;
+	      }
+	    }
+
+	    // <at-keyword-token> `@<ident>` (CSS Syntax Level 3 §4.3.1 & §4.3.10)
+	    if (ch === 64 && startsIdentSequence(value, i + 1, len)) {
+	      const end = consumeIdentSequence(value, i + 1, len);
+	      if (end === -1) {
+	        return false;
+	      }
+	      if (!stack || stack.length === 0) {
+	        importantState = 0;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i = end;
+	      continue;
+	    }
+
+	    // Ident / number / dimension / escape sequence
+	    let isIdentStart = false;
+	    if (isAsciiIdentChar(ch) || ch === 92) {
+	      isIdentStart = true;
+	    } else if (ch >= 0x80) {
+	      isIdentStart = isNonAsciiIdentAt(value, i, len);
+	    }
+
+	    if (isIdentStart) {
+	      const start = i;
+	      let hasEscape = false;
+	      while (i < len) {
+	        const c = value.charCodeAt(i);
+	        if (isAsciiIdentChar(c)) {
+	          i++;
+	        } else if (c === 92) {
+	          if (i + 1 >= len) {
+	            return false;
+	          }
+	          const next = value.charCodeAt(i + 1);
+	          if (next === 10 || next === 13 || next === 12) {
+	            return false;
+	          }
+	          hasEscape = true;
+	          i += 2;
+	          if (isHexDigit(next)) {
+	            i = consumeHexEscapeTail(value, i, len);
+	          }
+	        } else if (c >= 0x80) {
+	          if (isNonAsciiIdentBmp(c)) {
+	            i++;
+	          } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < len) {
+	            const low = value.charCodeAt(i + 1);
+	            if (low >= 0xdc00 && low <= 0xdfff) {
+	              i += 2;
+	            } else {
+	              break;
+	            }
+	          } else {
+	            break;
+	          }
+	        } else {
+	          break;
+	        }
+	      }
+
+	      if (i < len && value.charCodeAt(i) === 40) {
+	        // Reject escaped function names (e.g. `\75 rl(...)`) that could disguise a <url-token>
+	        if (hasEscape) {
+	          return false;
+	        }
+	        if (
+	          i - start === 3 &&
+	          (value.charCodeAt(start) | 32) === 117 &&
+	          (value.charCodeAt(start + 1) | 32) === 114 &&
+	          (value.charCodeAt(start + 2) | 32) === 108
+	        ) {
+	          if (prevAmbiguousUrlPrefix) {
+	            return false;
+	          }
+	          prevAmbiguousUrlPrefix = false;
+	          let j = i + 1;
+	          while (j < len && isCssWhitespace(value.charCodeAt(j))) {
+	            j++;
+	          }
+	          const next = j < len ? value.charCodeAt(j) : 0;
+	          if (next === 34 || next === 39) {
+	            if (!stack) {
+	              stack = [41];
+	              importantState = 0;
+	            } else {
+	              if (stack.length === 0) {
+	                importantState = 0;
+	              }
+	              stack.push(41);
+	            }
+	            i = j;
+	            continue;
+	          }
+	          const urlEnd = scanUnquotedUrl(value, i, len);
+	          if (urlEnd === -1) {
+	            return false;
+	          }
+	          if (!stack || stack.length === 0) {
+	            importantState = 0;
+	          }
+	          i = urlEnd;
+	          continue;
+	        }
+	      }
+
+	      prevAmbiguousUrlPrefix = false;
+	      if (!stack || stack.length === 0) {
+	        if (importantState === 1 && (hasEscape || isImportantIdent(value, start, i))) {
+	          importantState = 2;
+	        } else {
+	          importantState = 0;
+	        }
+	      }
+	      continue;
+	    }
+
+	    // Other punctuation / delimiters
+	    prevAmbiguousUrlPrefix = ch === 0 || ch >= 0x80;
+	    if (!stack || stack.length === 0) {
+	      importantState = ch === 33 ? 1 : 0;
+	    }
+	    i++;
+	  }
+
+	  if (stack && stack.length !== 0) {
+	    return false;
+	  }
+
+	  // Reject trailing `!important` (including escaped forms like `!\69 mportant`)
+	  if (importantState === 2) {
+	    return false;
+	  }
+
+	  return true;
+	}
 
 	// Utility function for parsing style declarations
 	// Pass in a string like "margin-left: 5px; border-style: solid"
@@ -4212,8 +4869,8 @@ function requireCSSStyleDeclaration () {
 	// {"margin-left":"5px", "border-style":"solid"}
 	function parseStyles(value) {
 	  const result = {
-	    property: {},
-	    priority: {},
+	    property: Object.create(null),
+	    priority: Object.create(null),
 	  };
 
 	  if (!value) {
@@ -4230,8 +4887,16 @@ function requireCSSStyleDeclaration () {
 	    let value = styleValues[i+1];
 
 	    if (value.endsWith(IMPORTANT_BANG)) {
-	      result.priority[name] = 'important';
-	      value = value.slice(0, -IMPORTANT_BANG.length).trim();
+	      let backslashes = 0;
+	      let idx = value.length - IMPORTANT_BANG.length - 1;
+	      while (idx >= 0 && value.charCodeAt(idx) === 92) {
+	        backslashes++;
+	        idx--;
+	      }
+	      if ((backslashes & 1) === 0) {
+	        result.priority[name] = 'important';
+	        value = value.slice(0, -IMPORTANT_BANG.length).trim();
+	      }
 	    }
 
 	    result.property[name] = value;
@@ -4326,13 +4991,11 @@ function requireCSSStyleDeclaration () {
 
 	    // String coercion
 	    if (value !== NO_CHANGE) {
-	      value = "" + value;
-	    }
-
-	    value = value.trim();
-	    if (value === "") {
-	      this.removeProperty(property);
-	      return;
+	      value = ("" + value).trim();
+	      if (value === "") {
+	        this.removeProperty(property);
+	        return;
+	      }
 	    }
 
 	    if (priority !== "" && priority !== NO_CHANGE &&
@@ -4340,8 +5003,8 @@ function requireCSSStyleDeclaration () {
 	      return;
 	    }
 
-	    var styles = this._parsed;
 	    if (value === NO_CHANGE) {
+	      var styles = this._parsed;
 	      if (!styles.property[property]) {
 	        return; // Not a valid property name.
 	      }
@@ -4351,30 +5014,20 @@ function requireCSSStyleDeclaration () {
 	        delete styles.priority[property];
 	      }
 	    } else {
-	      // We don't just accept the property value.  Instead
-	      // we parse it to ensure that it is something valid.
-	      // If it contains a semicolon it is invalid, except  base64-encoded
-	      // URLs (e.g. `background-image: url(data:image/png;base64,...`)
-	      if (value.includes(";") && !value.includes("data:")) return;
-
-	      var newprops = parseStyles(property + ":" + value);
-	      if (Object.getOwnPropertyNames(newprops.property).length === 0) {
-	        return; // no valid property found
-	      }
-	      if (Object.getOwnPropertyNames(newprops.priority).length !== 0) {
-	        return; // if the value included '!important' it wasn't valid.
+	      // Validate that `property` and `value` represent a single CSS declaration
+	      // without top-level semicolons, unbalanced delimiters/quotes/comments, or
+	      // trailing `!important` priority.
+	      if (!isValidPropertyName(property) || !isValidStyleValue(value)) {
+	        return;
 	      }
 
-	      // XXX handle shorthand properties
-
-	      for (var p in newprops.property) {
-	        styles.property[p] = newprops.property[p];
-	        if (priority === NO_CHANGE) {
-	          continue;
-	        } else if (priority !== "") {
-	          styles.priority[p] = "important";
-	        } else if (styles.priority[p]) {
-	          delete styles.priority[p];
+	      var styles = this._parsed;
+	      styles.property[property] = value;
+	      if (priority !== NO_CHANGE) {
+	        if (priority !== "") {
+	          styles.priority[property] = "important";
+	        } else if (styles.priority[property]) {
+	          delete styles.priority[property];
 	        }
 	      }
 	    }
@@ -6593,7 +7246,9 @@ function requireNodeUtils () {
 	var NAMESPACE = utils.NAMESPACE;
 	var templateSerialize;
 
-	var hasRawContent = {
+	// The lookup tables below have no prototype, so that a tag name such as
+	// `constructor` or `toString` doesn't match an inherited property.
+	var hasRawContent = Object.assign(Object.create(null), {
 	  STYLE: true,
 	  SCRIPT: true,
 	  XMP: true,
@@ -6602,16 +7257,16 @@ function requireNodeUtils () {
 	  NOSCRIPT: true,
 	  NOFRAMES: true,
 	  PLAINTEXT: true
-	};
+	});
 
-	var hasRawContentFallback = {
+	var hasRawContentFallback = Object.assign(Object.create(null), {
 	  // Text in these fallback raw-content elements is inert for browser parsing,
 	  // but downstream SSR post-processing may reparse it without raw-text state.
 	  IFRAME: true,
 	  NOEMBED: true,
 	  NOSCRIPT: true,
 	  NOFRAMES: true
-	};
+	});
 
 	// HTML's *escapable raw text* elements (a.k.a. RCDATA). Unlike the raw-text
 	// elements above, their text content IS escaped for character references --
@@ -6620,12 +7275,12 @@ function requireNodeUtils () {
 	// processing-instruction data, or the serialization of a nested raw-content
 	// element) must have that closing tag escaped, or it breaks the element open.
 	// https://html.spec.whatwg.org/multipage/syntax.html#escapable-raw-text-elements
-	var hasEscapableRawContent = {
+	var hasEscapableRawContent = Object.assign(Object.create(null), {
 	  TEXTAREA: true,
 	  TITLE: true
-	};
+	});
 
-	var emptyElements = {
+	var emptyElements = Object.assign(Object.create(null), {
 	  area: true,
 	  base: true,
 	  basefont: true,
@@ -6644,7 +7299,7 @@ function requireNodeUtils () {
 	  source: true,
 	  track: true,
 	  wbr: true
-	};
+	});
 
 	const ESCAPE_REGEXP = /[&<>\u00A0]/g;
 	const ESCAPE_ATTR_REGEXP = /[&"<>\u00A0]/g;
@@ -6709,8 +7364,9 @@ function requireNodeUtils () {
 
 	function serializedTagName(node) {
 	  var ns = node.namespaceURI;
+	  // Reads `_localName` directly: `localName` is a megamorphic getter here.
 	  return (ns === NAMESPACE.HTML || ns === NAMESPACE.SVG || ns === NAMESPACE.MATHML)
-	    ? node.localName
+	    ? node._localName
 	    : node.tagName;
 	}
 
@@ -6732,6 +7388,53 @@ function requireNodeUtils () {
 	    }
 	  }
 	  return tags;
+	}
+
+	/**
+	 * Whether a parser that re-reads our output may parse the content of `node`
+	 * as foreign (SVG or MathML) content.
+	 *
+	 * In foreign content, a parser reads the text of an HTML raw-text element such
+	 * as `<style>` as markup, so that text has to be escaped. Rather than track
+	 * where a parser leaves and re-enters foreign content, this conservatively
+	 * looks for any `svg` or `math` element around `node`, by the name that we
+	 * serialize, as `fallbackRawContentTags()` does for its tags. A detached
+	 * subtree is parsed in whatever namespace its root ends up in, so an SVG or
+	 * MathML root counts as well.
+	 */
+	function hasForeignAncestor(node) {
+	  var root = null;
+	  while (node) {
+	    if (node.nodeType === 1 /*ELEMENT_NODE*/) {
+	      if (isSvgOrMathTagName(serializedTagName(node))) return true;
+	      root = node;
+	      node = node.parentNode;
+	    } else if (node.nodeType === 11 /*DOCUMENT_FRAGMENT_NODE*/ && node._host) {
+	      node = node._host;
+	    } else {
+	      break;
+	    }
+	  }
+	  return root !== null &&
+	    (root.namespaceURI === NAMESPACE.SVG ||
+	     root.namespaceURI === NAMESPACE.MATHML);
+	}
+
+	// ASCII case-insensitive `svg` or `math`, as a parser reads the tag name,
+	// without allocating.
+	function isSvgOrMathTagName(name) {
+	  if (name.length === 3) {
+	    return (name.charCodeAt(0) | 32) === 115 &&
+	      (name.charCodeAt(1) | 32) === 118 &&
+	      (name.charCodeAt(2) | 32) === 103;
+	  }
+	  if (name.length === 4) {
+	    return (name.charCodeAt(0) | 32) === 109 &&
+	      (name.charCodeAt(1) | 32) === 97 &&
+	      (name.charCodeAt(2) | 32) === 116 &&
+	      (name.charCodeAt(3) | 32) === 104;
+	  }
+	  return false;
 	}
 
 	/**
@@ -6925,11 +7628,22 @@ function requireNodeUtils () {
 	        // potentially require escaping to avoid XSS.
 	        var upperTag = tagname.toUpperCase();
 	        if (hasRawContent[upperTag] && !hasRawContentFallback[upperTag] && ss.includes('</')) {
-	          ss = escapeMatchingClosingTag(ss, tagname);
+	          var escaped = escapeMatchingClosingTag(ss, tagname);
 	          const fallbackTags = fallbackRawContentTags(parent);
 	          for (const fallbackTag of fallbackTags) {
-	            ss = escapeMatchingClosingTag(ss, fallbackTag);
+	            escaped = escapeMatchingClosingTag(escaped, fallbackTag);
 	          }
+	          // Read as foreign content, the end tags that this escapes are real
+	          // ones of nested elements; read as raw text, they would end it. The
+	          // text in it is escaped already, so escape all of its markup instead.
+	          ss = escaped !== ss && hasForeignAncestor(kid) ?
+	            ss.replace(/</g, '&lt;') : escaped;
+	        }
+	        // Read as raw text, `<!--<script` puts a <script> in a state where its
+	        // end tag doesn't end it, so that it swallows the end tags of the
+	        // foreign elements around it.
+	        if (upperTag === 'SCRIPT' && ss.includes('<!--') && hasForeignAncestor(kid)) {
+	          ss = ss.replace(/</g, '&lt;');
 	        }
 	        // Serialize children and add end tag for all others
 	        s += ss;
@@ -6946,9 +7660,14 @@ function requireNodeUtils () {
 	        parenttag = '';
 
 	      if (hasRawContent[parenttag]) {
-	        // Preserve actual child element markup in fallback elements such as
-	        // <noscript>, but do not emit text-node payloads as raw HTML.
-	        s += hasRawContentFallback[parenttag] ? escapeFallbackRawText(kid.data, parent.localName, fallbackRawContentTags(parent.parentNode)) : kid.data;
+	        if (hasForeignAncestor(parent)) {
+	          // Read as foreign content, raw text is parsed as normal text.
+	          s += escape(kid.data);
+	        } else {
+	          // Preserve actual child element markup in fallback elements such as
+	          // <noscript>, but do not emit text-node payloads as raw HTML.
+	          s += hasRawContentFallback[parenttag] ? escapeFallbackRawText(kid.data, parent.localName, fallbackRawContentTags(parent.parentNode)) : kid.data;
+	        }
 	      } else {
 	        s += escape(kid.data);
 	      }

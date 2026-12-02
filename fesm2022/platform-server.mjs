@@ -1,5 +1,5 @@
 /**
- * @license Angular v22.3.2+sha-481e7dc
+ * @license Angular v22.3.2+sha-89ac37b
  * (c) 2010-2026 Google LLC. https://angular.dev/
  * License: MIT
  */
@@ -241,26 +241,51 @@ async function renderApplication(bootstrap, options) {
   }
 }
 function validateAllowedHosts(url, allowedHosts) {
-  if (typeof url === 'string') {
-    const parsedUrl = resolveUrl(url);
-    if (parsedUrl !== null) {
-      const hostname = parsedUrl.hostname;
-      const allowedHostsSet = new Set(allowedHosts);
-      if (!isHostAllowed(hostname, allowedHostsSet)) {
-        throw new _RuntimeError(5706, typeof ngDevMode === 'undefined' || ngDevMode ? `Host ${url} is not allowed. You can configure \`allowedHosts\` option.` : url);
-      }
-    }
+  if (typeof url !== 'string') {
+    return;
+  }
+  const parsedUrl = resolveUrl(url);
+  if (parsedUrl === null) {
+    return;
+  }
+  let effectivePort;
+  if (parsedUrl.port) {
+    effectivePort = parsedUrl.port;
+  } else if (parsedUrl.protocol === 'https:') {
+    effectivePort = '443';
+  } else if (parsedUrl.protocol === 'http:') {
+    effectivePort = '80';
+  }
+  const allowedHostsSet = new Set(allowedHosts?.map(host => host.toLowerCase()));
+  if (!isHostAllowed(parsedUrl.hostname, allowedHostsSet, effectivePort)) {
+    throw new _RuntimeError(5706, typeof ngDevMode === 'undefined' || ngDevMode ? `Host ${url} is not allowed. You can configure \`allowedHosts\` option.` : url);
   }
 }
-function isHostAllowed(hostname, allowedHosts) {
-  if (allowedHosts.has('*') || allowedHosts.has(hostname)) {
+function isHostAllowed(hostname, allowedHosts, port) {
+  if (allowedHosts.size === 0) {
+    return false;
+  }
+  if (allowedHosts.has('*') || allowedHosts.has('*:*') || allowedHosts.has(hostname) || allowedHosts.has(`${hostname}:*`)) {
+    return true;
+  }
+  if (port && (allowedHosts.has(`${hostname}:${port}`) || allowedHosts.has(`*:${port}`))) {
     return true;
   }
   for (const allowedHost of allowedHosts) {
     if (!allowedHost.startsWith('*.')) {
       continue;
     }
-    const domain = allowedHost.slice(1);
+    const colonIndex = allowedHost.indexOf(':');
+    let domain;
+    if (colonIndex !== -1) {
+      const allowedPort = allowedHost.slice(colonIndex + 1);
+      if (allowedPort !== '*' && (!port || allowedPort !== port)) {
+        continue;
+      }
+      domain = allowedHost.slice(1, colonIndex);
+    } else {
+      domain = allowedHost.slice(1);
+    }
     if (hostname.endsWith(domain)) {
       return true;
     }
@@ -268,7 +293,7 @@ function isHostAllowed(hostname, allowedHosts) {
   return false;
 }
 
-const VERSION = /* @__PURE__ */new Version('22.3.2+sha-481e7dc');
+const VERSION = /* @__PURE__ */new Version('22.3.2+sha-89ac37b');
 
 export { BEFORE_APP_SERIALIZED, INITIAL_CONFIG, PlatformState, VERSION, platformServer, provideServerRendering, renderApplication, renderModule, SERVER_CONTEXT as ɵSERVER_CONTEXT, isHostAllowed as ɵisHostAllowed, renderInternal as ɵrenderInternal };
 //# sourceMappingURL=platform-server.mjs.map

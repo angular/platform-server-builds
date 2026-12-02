@@ -1,5 +1,5 @@
 /**
- * @license Angular v22.3.2+sha-481e7dc
+ * @license Angular v22.3.2+sha-89ac37b
  * (c) 2010-2026 Google LLC. https://angular.dev/
  * License: MIT
  */
@@ -133,6 +133,9 @@ declare const SERVER_CONTEXT: InjectionToken<string>;
  *  - `url` - the URL for the current render request.
  *  - `extraProviders` - set of platform level providers for the current render request.
  *  - `allowedHosts` - the allowed hosts list for host validation in server-side rendering.
+ *                     Entries may include an optional port (for example, `example.com:443`,
+ *                     `*.example.com:8443`, `[::1]:4200`, `localhost:*`, or `*:8443`).
+ *                     Omitting the port allows any port for that host.
  * @publicApi
  */
 declare function renderModule<T>(moduleType: Type<T>, options: {
@@ -167,6 +170,9 @@ declare function renderModule<T>(moduleType: Type<T>, options: {
  *  - `url` - the URL for the current render request.
  *  - `platformProviders` - the platform level providers for the current render request.
  *  - `allowedHosts` - the allowed hosts list for host validation in server-side rendering.
+ *                     Entries may include an optional port (for example, `example.com:443`,
+ *                     `*.example.com:8443`, `[::1]:4200`, `localhost:*`, or `*:8443`).
+ *                     Omitting the port allows any port for that host.
  *
  * @returns A Promise, that returns serialized (to a string) rendered page, once resolved.
  *
@@ -179,14 +185,21 @@ declare function renderApplication(bootstrap: (context: BootstrapContext) => Pro
     allowedHosts?: Readonly<string>[];
 }): Promise<string>;
 /**
- * Checks if the hostname is allowed.
- * @param hostname - The hostname to check.
- * @param allowedHosts - A set of allowed hostnames.
+ * Checks if the hostname (and optional port) is allowed.
+ *
+ * Entries in `allowedHosts` must be lowercase and may be bare hostnames
+ * (e.g., `example.com`, `*.example.com`, `[::1]`), which allow any port, or port-qualified entries
+ * (e.g., `example.com:443`, `localhost:4206`, `*.example.com:8443`, `[::1]:4200`, `localhost:*`,
+ * `*:8443`, `*:*`), which enforce port matching.
+ *
+ * @param hostname - The lowercase hostname to check (for example, from `URL.hostname`).
+ * @param allowedHosts - A set of lowercase allowed hosts (optionally including `:port`).
+ * @param port - Optional port to validate against port-qualified entries.
  * @returns `true` if the hostname is allowed, `false` otherwise.
  * @note Used also in `@angular/ssr`.
  * @private
  */
-declare function isHostAllowed(hostname: string, allowedHosts: ReadonlySet<string>): boolean;
+declare function isHostAllowed(hostname: string, allowedHosts: ReadonlySet<string>, port?: string): boolean;
 
 /**
  * The list of error codes used in runtime code of the `platform-server` package.

@@ -1,5 +1,5 @@
 /**
- * @license Angular v22.4.0-next.1+sha-c7c387d
+ * @license Angular v22.4.0-next.1+sha-fe2418a
  * (c) 2010-2026 Google LLC. https://angular.dev/
  * License: MIT
  */
@@ -19,7 +19,7 @@ const platformServerTesting = createPlatformFactory(platformCore, 'serverTesting
 class ServerTestingModule {
   static ɵfac = i0.ɵɵngDeclareFactory({
     minVersion: "12.0.0",
-    version: "22.4.0-next.1+sha-c7c387d",
+    version: "22.4.0-next.1+sha-fe2418a",
     ngImport: i0,
     type: ServerTestingModule,
     deps: [],
@@ -27,14 +27,14 @@ class ServerTestingModule {
   });
   static ɵmod = i0.ɵɵngDeclareNgModule({
     minVersion: "14.0.0",
-    version: "22.4.0-next.1+sha-c7c387d",
+    version: "22.4.0-next.1+sha-fe2418a",
     ngImport: i0,
     type: ServerTestingModule,
     exports: [BrowserDynamicTestingModule]
   });
   static ɵinj = i0.ɵɵngDeclareInjector({
     minVersion: "12.0.0",
-    version: "22.4.0-next.1+sha-c7c387d",
+    version: "22.4.0-next.1+sha-fe2418a",
     ngImport: i0,
     type: ServerTestingModule,
     providers: SERVER_RENDER_PROVIDERS,
@@ -43,7 +43,7 @@ class ServerTestingModule {
 }
 i0.ɵɵngDeclareClassMetadata({
   minVersion: "12.0.0",
-  version: "22.4.0-next.1+sha-c7c387d",
+  version: "22.4.0-next.1+sha-fe2418a",
   ngImport: i0,
   type: ServerTestingModule,
   decorators: [{

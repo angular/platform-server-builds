@@ -84,24 +84,39 @@ var hasRequiredUIEvent;
 function requireUIEvent () {
 	if (hasRequiredUIEvent) return UIEvent_1;
 	hasRequiredUIEvent = 1;
-	var Event = requireEvent();
+	var Event = typeof globalThis !== 'undefined' && globalThis.Event ? globalThis.Event : requireEvent();
 
 	UIEvent_1 = UIEvent;
 
-	function UIEvent() {
-	  // Just use the superclass constructor to initialize
-	  Event.call(this);
-	  this.view = null; // FF uses the current window
-	  this.detail = 0;
+	function UIEvent(type, dictionary) {
+	  var self;
+	  if (typeof Reflect !== 'undefined' && Reflect.construct) {
+	    try {
+	      self = Reflect.construct(Event, [type || '', dictionary], new.target || UIEvent);
+	    } catch (e) {
+	      Event.call(this, type, dictionary);
+	      self = this;
+	    }
+	  } else {
+	    Event.call(this, type, dictionary);
+	    self = this;
+	  }
+	  self.view = (dictionary && dictionary.view) || null; // FF uses the current window
+	  self.detail = (dictionary && dictionary.detail) || 0;
+	  return self;
 	}
 	UIEvent.prototype = Object.create(Event.prototype, {
-	  constructor: { value: UIEvent },
+	  constructor: { value: UIEvent, writable: true, configurable: true },
 	  initUIEvent: { value: function(type, bubbles, cancelable, view, detail) {
 	    this.initEvent(type, bubbles, cancelable);
+	    if (this._dispatching) return;
 	    this.view = view;
 	    this.detail = detail;
 	  }}
 	});
+	if (Object.setPrototypeOf) {
+	  Object.setPrototypeOf(UIEvent, Event);
+	}
 	return UIEvent_1;
 }
 
@@ -112,28 +127,51 @@ function requireMouseEvent () {
 	if (hasRequiredMouseEvent) return MouseEvent_1;
 	hasRequiredMouseEvent = 1;
 	var UIEvent = requireUIEvent();
+	var Event = typeof globalThis !== 'undefined' && globalThis.Event ? globalThis.Event : requireEvent();
 
 	MouseEvent_1 = MouseEvent;
 
-	function MouseEvent() {
-	  // Just use the superclass constructor to initialize
-	  UIEvent.call(this);
+	function MouseEvent(type, dictionary) {
+	  var self;
+	  if (typeof Reflect !== 'undefined' && Reflect.construct) {
+	    try {
+	      self = Reflect.construct(Event, [type || '', dictionary], new.target || MouseEvent);
+	    } catch (e) {
+	      UIEvent.call(this, type, dictionary);
+	      self = this;
+	    }
+	  } else {
+	    UIEvent.call(this, type, dictionary);
+	    self = this;
+	  }
 
-	  this.screenX = this.screenY = this.clientX = this.clientY = 0;
-	  this.ctrlKey = this.altKey = this.shiftKey = this.metaKey = false;
-	  this.button = 0;
-	  this.buttons = 1;
-	  this.relatedTarget = null;
+	  self.view = (dictionary && dictionary.view) || null;
+	  self.detail = (dictionary && dictionary.detail) || 0;
+	  self.screenX = (dictionary && dictionary.screenX) || 0;
+	  self.screenY = (dictionary && dictionary.screenY) || 0;
+	  self.clientX = (dictionary && dictionary.clientX) || 0;
+	  self.clientY = (dictionary && dictionary.clientY) || 0;
+	  self.ctrlKey = !!(dictionary && dictionary.ctrlKey);
+	  self.altKey = !!(dictionary && dictionary.altKey);
+	  self.shiftKey = !!(dictionary && dictionary.shiftKey);
+	  self.metaKey = !!(dictionary && dictionary.metaKey);
+	  self.button = (dictionary && dictionary.button) || 0;
+	  self.buttons = dictionary && dictionary.buttons !== undefined ? dictionary.buttons : 1;
+	  self.relatedTarget = (dictionary && dictionary.relatedTarget) || null;
+	  return self;
 	}
 	MouseEvent.prototype = Object.create(UIEvent.prototype, {
-	  constructor: { value: MouseEvent },
+	  constructor: { value: MouseEvent, writable: true, configurable: true },
 	  initMouseEvent: { value: function(type, bubbles, cancelable,
 	    view, detail,
 	    screenX, screenY, clientX, clientY,
 	    ctrlKey, altKey, shiftKey, metaKey,
 	    button, relatedTarget) {
 
-	    this.initEvent(type, bubbles, cancelable, view, detail);
+	    this.initEvent(type, bubbles, cancelable);
+	    if (this._dispatching) return;
+	    this.view = view;
+	    this.detail = detail;
 	    this.screenX = screenX;
 	    this.screenY = screenY;
 	    this.clientX = clientX;
@@ -162,7 +200,127 @@ function requireMouseEvent () {
 	    }
 	  }}
 	});
+	if (Object.setPrototypeOf) {
+	  Object.setPrototypeOf(MouseEvent, UIEvent);
+	}
 	return MouseEvent_1;
+}
+
+var KeyboardEvent_1;
+var hasRequiredKeyboardEvent;
+
+function requireKeyboardEvent () {
+	if (hasRequiredKeyboardEvent) return KeyboardEvent_1;
+	hasRequiredKeyboardEvent = 1;
+	var UIEvent = requireUIEvent();
+	var Event = typeof globalThis !== 'undefined' && globalThis.Event ? globalThis.Event : requireEvent();
+
+	KeyboardEvent_1 = KeyboardEvent;
+
+	function KeyboardEvent(type, dictionary) {
+	  var self;
+	  if (typeof Reflect !== 'undefined' && Reflect.construct) {
+	    try {
+	      self = Reflect.construct(Event, [type || '', dictionary], new.target || KeyboardEvent);
+	    } catch (e) {
+	      UIEvent.call(this, type, dictionary);
+	      self = this;
+	    }
+	  } else {
+	    UIEvent.call(this, type, dictionary);
+	    self = this;
+	  }
+
+	  self.view = (dictionary && dictionary.view) || null;
+	  self.detail = (dictionary && dictionary.detail) || 0;
+	  self.key = (dictionary && dictionary.key) || '';
+	  self.code = (dictionary && dictionary.code) || '';
+	  self.location = (dictionary && dictionary.location) || 0;
+	  self.ctrlKey = !!(dictionary && dictionary.ctrlKey);
+	  self.shiftKey = !!(dictionary && dictionary.shiftKey);
+	  self.altKey = !!(dictionary && dictionary.altKey);
+	  self.metaKey = !!(dictionary && dictionary.metaKey);
+	  self.repeat = !!(dictionary && dictionary.repeat);
+	  self.isComposing = !!(dictionary && dictionary.isComposing);
+	  self.charCode = (dictionary && dictionary.charCode) || 0;
+	  self.keyCode = (dictionary && dictionary.keyCode) || 0;
+	  self.which = (dictionary && dictionary.which) || 0;
+	  return self;
+	}
+	KeyboardEvent.DOM_KEY_LOCATION_STANDARD = 0;
+	KeyboardEvent.DOM_KEY_LOCATION_LEFT = 1;
+	KeyboardEvent.DOM_KEY_LOCATION_RIGHT = 2;
+	KeyboardEvent.DOM_KEY_LOCATION_NUMPAD = 3;
+
+	KeyboardEvent.prototype = Object.create(UIEvent.prototype, {
+	  constructor: { value: KeyboardEvent, writable: true, configurable: true },
+	  DOM_KEY_LOCATION_STANDARD: { value: 0 },
+	  DOM_KEY_LOCATION_LEFT: { value: 1 },
+	  DOM_KEY_LOCATION_RIGHT: { value: 2 },
+	  DOM_KEY_LOCATION_NUMPAD: { value: 3 },
+	  initKeyboardEvent: { value: function(type, bubbles, cancelable,
+	    view, key, location, ctrlKey, altKey, shiftKey, metaKey) {
+	    this.initEvent(type, bubbles, cancelable);
+	    if (this._dispatching) return;
+	    this.view = view || null;
+	    this.key = key || '';
+	    this.location = location || 0;
+	    this.ctrlKey = !!ctrlKey;
+	    this.altKey = !!altKey;
+	    this.shiftKey = !!shiftKey;
+	    this.metaKey = !!metaKey;
+	  }},
+
+	  getModifierState: { value: function(key) {
+	    switch(key) {
+	    case "Alt": return this.altKey;
+	    case "Control": return this.ctrlKey;
+	    case "Shift": return this.shiftKey;
+	    case "Meta": return this.metaKey;
+	    default: return false;
+	    }
+	  }}
+	});
+	if (Object.setPrototypeOf) {
+	  Object.setPrototypeOf(KeyboardEvent, UIEvent);
+	}
+	return KeyboardEvent_1;
+}
+
+var CustomEvent_1;
+var hasRequiredCustomEvent;
+
+function requireCustomEvent () {
+	if (hasRequiredCustomEvent) return CustomEvent_1;
+	hasRequiredCustomEvent = 1;
+	CustomEvent_1 = CustomEvent;
+
+	var Event = requireEvent();
+
+	function CustomEvent(type, dictionary) {
+	  // Just use the superclass constructor to initialize
+	  Event.call(this, type, dictionary);
+	}
+	CustomEvent.prototype = Object.create(Event.prototype, {
+	  constructor: { value: CustomEvent }
+	});
+	return CustomEvent_1;
+}
+
+var events;
+var hasRequiredEvents;
+
+function requireEvents () {
+	if (hasRequiredEvents) return events;
+	hasRequiredEvents = 1;
+	events = {
+	  Event: typeof globalThis !== 'undefined' && globalThis.Event ? globalThis.Event : requireEvent(),
+	  UIEvent: typeof globalThis !== 'undefined' && globalThis.UIEvent ? globalThis.UIEvent : requireUIEvent(),
+	  MouseEvent: typeof globalThis !== 'undefined' && globalThis.MouseEvent ? globalThis.MouseEvent : requireMouseEvent(),
+	  KeyboardEvent: typeof globalThis !== 'undefined' && globalThis.KeyboardEvent ? globalThis.KeyboardEvent : requireKeyboardEvent(),
+	  CustomEvent: typeof globalThis !== 'undefined' && globalThis.CustomEvent ? globalThis.CustomEvent : requireCustomEvent()
+	};
+	return events;
 }
 
 var utils = {};
@@ -355,9 +513,29 @@ var hasRequiredEventTarget;
 function requireEventTarget () {
 	if (hasRequiredEventTarget) return EventTarget_1;
 	hasRequiredEventTarget = 1;
-	var Event = requireEvent();
-	var MouseEvent = requireMouseEvent();
+	var events = requireEvents();
+	var Event = events.Event;
+	var MouseEvent = events.MouseEvent;
 	var utils = requireUtils();
+
+	function setEventProperty(event, prop, value) {
+	  if (Object.prototype.hasOwnProperty.call(event, prop)) {
+	    try {
+	      event[prop] = value;
+	      return;
+	    } catch (e) {}
+	  } else if (event[prop] === value) {
+	    return;
+	  }
+	  try {
+	    Object.defineProperty(event, prop, {
+	      value: value,
+	      configurable: true,
+	      enumerable: true,
+	      writable: true
+	    });
+	  } catch (e) {}
+	}
 
 	EventTarget_1 = EventTarget;
 
@@ -449,7 +627,7 @@ function requireEventTarget () {
 	    if (typeof trusted !== 'boolean') trusted = false;
 	    function invoke(target, event) {
 	      var type = event.type, phase = event.eventPhase;
-	      event.currentTarget = target;
+	      setEventProperty(event, 'currentTarget', target);
 
 	      // If there was an individual handler defined, invoke it first
 	      // XXX: see comment above: this shouldn't always be first.
@@ -507,12 +685,29 @@ function requireEventTarget () {
 	      }
 	    }
 
-	    if (!event._initialized || event._dispatching) utils.InvalidStateError();
-	    event.isTrusted = trusted;
+	    if (event._initialized === false || event._dispatching) utils.InvalidStateError();
+
+	    if (!('_immediatePropagationStopped' in event) && typeof event.stopImmediatePropagation === 'function') {
+	      var origStopImmediate = event.stopImmediatePropagation;
+	      event._immediatePropagationStopped = false;
+	      try {
+	        Object.defineProperty(event, 'stopImmediatePropagation', {
+	          value: function() {
+	            this._propagationStopped = true;
+	            this._immediatePropagationStopped = true;
+	            origStopImmediate.call(this);
+	          },
+	          configurable: true,
+	          writable: true
+	        });
+	      } catch (e) {}
+	    }
+
+	    setEventProperty(event, 'isTrusted', trusted);
 
 	    // Begin dispatching the event now
 	    event._dispatching = true;
-	    event.target = this;
+	    setEventProperty(event, 'target', this);
 
 	    // Build the list of targets for the capturing and bubbling phases
 	    // XXX: we'll eventually have to add Window to this list.
@@ -520,31 +715,33 @@ function requireEventTarget () {
 	    for(var n = this.parentNode; n; n = n.parentNode)
 	      ancestors.push(n);
 
+	    function isStopped(e) {
+	      return !!(e._propagationStopped || e.cancelBubble);
+	    }
+
 	    // Capturing phase
-	    event.eventPhase = Event.CAPTURING_PHASE;
-	    for(var i = ancestors.length-1; i >= 0; i--) {
+	    setEventProperty(event, 'eventPhase', Event.CAPTURING_PHASE);
+	    for(var i = ancestors.length-1; i >= 0 && !isStopped(event); i--) {
 	      invoke(ancestors[i], event);
-	      if (event._propagationStopped) break;
 	    }
 
 	    // At target phase
-	    if (!event._propagationStopped) {
-	      event.eventPhase = Event.AT_TARGET;
+	    if (!isStopped(event)) {
+	      setEventProperty(event, 'eventPhase', Event.AT_TARGET);
 	      invoke(this, event);
 	    }
 
 	    // Bubbling phase
-	    if (event.bubbles && !event._propagationStopped) {
-	      event.eventPhase = Event.BUBBLING_PHASE;
-	      for(var ii = 0, nn = ancestors.length; ii < nn; ii++) {
+	    if (event.bubbles && !isStopped(event)) {
+	      setEventProperty(event, 'eventPhase', Event.BUBBLING_PHASE);
+	      for(var ii = 0, nn = ancestors.length; ii < nn && !isStopped(event); ii++) {
 	        invoke(ancestors[ii], event);
-	        if (event._propagationStopped) break;
 	      }
 	    }
 
 	    event._dispatching = false;
-	    event.eventPhase = Event.AT_TARGET;
-	    event.currentTarget = null;
+	    setEventProperty(event, 'eventPhase', Event.AT_TARGET);
+	    setEventProperty(event, 'currentTarget', null);
 
 	    // Deal with mouse events and figure out when
 	    // a click has happened
@@ -708,1295 +905,7 @@ function requireLinkedList () {
 	return LinkedList.exports;
 }
 
-var NodeUtils;
-var hasRequiredNodeUtils;
-
-function requireNodeUtils () {
-	if (hasRequiredNodeUtils) return NodeUtils;
-	hasRequiredNodeUtils = 1;
-	NodeUtils = {
-	  // NOTE: The `serializeOne()` function used to live on the `Node.prototype`
-	  // as a private method `Node#_serializeOne(child)`, however that requires
-	  // a megamorphic property access `this._serializeOne` just to get to the
-	  // method, and this is being done on lots of different `Node` subclasses,
-	  // which puts a lot of pressure on V8's megamorphic stub cache. So by
-	  // moving the helper off of the `Node.prototype` and into a separate
-	  // function in this helper module, we get a monomorphic property access
-	  // `NodeUtils.serializeOne` to get to the function and reduce pressure
-	  // on the megamorphic stub cache.
-	  // See https://github.com/fgnass/domino/pull/142 for more information.
-	  serializeOne: serializeOne,
-
-	  // Export util functions so that we can run extra test for them.
-	  // Note: we prefix function names with `ɵ`, similar to what we do
-	  // with internal functions in Angular packages.
-	  ɵescapeMatchingClosingTag: escapeMatchingClosingTag,
-	  ɵescapeClosingCommentTag: escapeClosingCommentTag,
-	  ɵescapeProcessingInstructionContent: escapeProcessingInstructionContent
-	};
-
-	var utils = requireUtils();
-	var NAMESPACE = utils.NAMESPACE;
-
-	var hasRawContent = {
-	  STYLE: true,
-	  SCRIPT: true,
-	  XMP: true,
-	  IFRAME: true,
-	  NOEMBED: true,
-	  NOSCRIPT: true,
-	  NOFRAMES: true,
-	  PLAINTEXT: true
-	};
-
-	var hasRawContentFallback = {
-	  // Text in these fallback raw-content elements is inert for browser parsing,
-	  // but downstream SSR post-processing may reparse it without raw-text state.
-	  IFRAME: true,
-	  NOEMBED: true,
-	  NOSCRIPT: true,
-	  NOFRAMES: true
-	};
-
-	var emptyElements = {
-	  area: true,
-	  base: true,
-	  basefont: true,
-	  bgsound: true,
-	  br: true,
-	  col: true,
-	  embed: true,
-	  frame: true,
-	  hr: true,
-	  img: true,
-	  input: true,
-	  keygen: true,
-	  link: true,
-	  meta: true,
-	  param: true,
-	  source: true,
-	  track: true,
-	  wbr: true
-	};
-
-	var extraNewLine = {
-	  /* Removed in https://github.com/whatwg/html/issues/944
-	  pre: true,
-	  textarea: true,
-	  listing: true
-	  */
-	};
-
-	const ESCAPE_REGEXP = /[&<>\u00A0]/g;
-	const ESCAPE_ATTR_REGEXP = /[&"<>\u00A0]/g;
-
-	function escape(s) {
-	  if (!ESCAPE_REGEXP.test(s)) {
-	    // nothing to do, fast path
-	    return s;
-	  }
-
-	  return s.replace(ESCAPE_REGEXP, (c) => {
-	    switch (c) {
-	      case "&":
-	        return "&amp;";
-	      case "<":
-	        return "&lt;";
-	      case ">":
-	        return "&gt;";
-	      case "\u00A0":
-	        return "&nbsp;";
-	    }
-	  });
-	}
-
-	function escapeAttr(s) {
-	  if (!ESCAPE_ATTR_REGEXP.test(s)) {
-	    // nothing to do, fast path
-	    return s;
-	  }
-
-	  return s.replace(ESCAPE_ATTR_REGEXP, (c) => {
-	    switch (c) {
-	      case "<":
-	        return "&lt;";
-	      case ">":
-	        return "&gt;";
-	      case "&":
-	        return "&amp;";
-	      case '"':
-	        return "&quot;";
-	      case "\u00A0":
-	        return "&nbsp;";
-	    }
-	  });
-	}
-
-	function attrname(a) {
-	  var ns = a.namespaceURI;
-	  if (!ns)
-	    return a.localName;
-	  if (ns === NAMESPACE.XML)
-	    return 'xml:' + a.localName;
-	  if (ns === NAMESPACE.XLINK)
-	    return 'xlink:' + a.localName;
-
-	  if (ns === NAMESPACE.XMLNS) {
-	    if (a.localName === 'xmlns') return 'xmlns';
-	    else return 'xmlns:' + a.localName;
-	  }
-	  return a.name;
-	}
-
-	function fallbackRawContentTags(node) {
-	  const tags = [];
-	  while (node) {
-	    if (node.nodeType === 1 /*ELEMENT_NODE*/) {
-	      if (node.namespaceURI === NAMESPACE.HTML && hasRawContentFallback[node.tagName]) {
-	        tags.push(node.localName);
-	      }
-	      node = node.parentNode;
-	    } else if (node.nodeType === 11 /*DOCUMENT_FRAGMENT_NODE*/ && node._host) {
-	      node = node._host;
-	    } else {
-	      node = node.parentNode;
-	    }
-	  }
-	  return tags;
-	}
-
-	/**
-	 * Escapes matching closing tag in a raw text.
-	 *
-	 * For example, given `<style>#text(</style><script></script>)</style>`,
-	 * the parent tag would by "style" and the raw text is
-	 * "</style><script></script>". If we come across a matching closing tag
-	 * (in out case `</style>`) - replace `<` with `&lt;` to avoid unexpected
-	 * and unsafe behavior after de-serialization.
-	 */
-	function escapeMatchingClosingTag(rawText, parentTag) {
-	  const parentClosingTag = ('</' + parentTag).toLowerCase();
-	  if (!rawText.toLowerCase().includes(parentClosingTag)) {
-	    return rawText; // fast path
-	  }
-	  // Replace via String.prototype.replace so we don't have to reconcile
-	  // UTF-16 code-unit offsets (match.index) with code-point indexing
-	  // (`[...rawText]`). Astral characters (e.g. emoji) before the match
-	  // would otherwise shift the replacement and leave a real `</tag>`
-	  // break-out in the output.
-	  return rawText.replace(
-	    new RegExp(escapeRegExp(parentClosingTag), 'ig'),
-	    (m) => '&lt;' + m.slice(1)
-	  );
-	}
-
-	function escapeRegExp(text) {
-	  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	}
-
-	function escapeMatchingClosingTags(rawText, parentTag, ancestorTags) {
-	  let result = escapeMatchingClosingTag(rawText, parentTag);
-	  if (ancestorTags) {
-	    for (const ancestorTag of ancestorTags) {
-	      result = escapeMatchingClosingTag(result, ancestorTag);
-	    }
-	  }
-	  return result;
-	}
-
-	function escapeFallbackRawText(rawText, parentTag, ancestorTags) {
-	  let result = '';
-	  let index = 0;
-
-	  while (index < rawText.length) {
-	    const commentStart = rawText.indexOf('<!--', index);
-	    if (commentStart === -1) {
-	      result += escape(rawText.slice(index));
-	      break;
-	    }
-
-	    result += escape(rawText.slice(index, commentStart));
-
-	    const commentEnd = findCommentEnd(rawText, commentStart + 4);
-	    if (commentEnd === -1) {
-	      result += escapeMatchingClosingTags(rawText.slice(commentStart), parentTag, ancestorTags);
-	      break;
-	    }
-
-	    // A complete HTML comment remains inert if downstream tooling reparses
-	    // fallback raw text as normal HTML, so preserve its comment semantics.
-	    result += escapeMatchingClosingTags(rawText.slice(commentStart, commentEnd), parentTag, ancestorTags);
-	    index = commentEnd;
-	  }
-
-	  return result;
-	}
-
-	function findCommentEnd(rawText, index) {
-	  if (rawText.charAt(index) === '>')
-	    return index + 1;
-	  if (rawText.charAt(index) === '-' && rawText.charAt(index + 1) === '>')
-	    return index + 2;
-
-	  const match = CLOSING_COMMENT_REGEXP.exec(rawText.slice(index));
-	  return match ? index + match.index + match[0].length : -1;
-	}
-
-	const CLOSING_COMMENT_REGEXP = /--!?>/;
-
-	/**
-	 * Escapes a comment content that abruptly closes the comment.
-	 *
-	 * A comment can not carry content that starts with `>` or `->`: the parser
-	 * closes the comment as soon as it comes across such a sequence right after
-	 * `<!--` (the "abrupt-closing-of-empty-comment" parse error). For example,
-	 * `#comment('><img src=x onerror=alert(1)>')` would otherwise serialize into
-	 * `<!--><img src=x onerror=alert(1)>-->`, which de-serializes into an empty
-	 * comment followed by a live `<img>` element. Escaping the leading `>` keeps
-	 * the content inside the comment, where it stays inert.
-	 */
-	function escapeAbruptClosingCommentTag(rawContent) {
-	  if (rawContent.startsWith('>')) {
-	    return '&gt;' + rawContent.slice(1);
-	  }
-	  if (rawContent.startsWith('->')) {
-	    return '-&gt;' + rawContent.slice(2);
-	  }
-	  return rawContent; // fast path
-	}
-
-	/**
-	 * Escapes closing comment tag in a comment content.
-	 *
-	 * For example, given `#comment('-->')`, the content of a comment would be
-	 * updated to `--&gt;` to avoid unexpected and unsafe behavior after
-	 * de-serialization. Content that abruptly closes an empty comment is
-	 * escaped as well, see `escapeAbruptClosingCommentTag()`.
-	 */
-	function escapeClosingCommentTag(rawContent) {
-	  const content = escapeAbruptClosingCommentTag(rawContent);
-	  if (!CLOSING_COMMENT_REGEXP.test(content)) {
-	    return content; // fast path
-	  }
-	  return content.replace(/(--\!?)>/g, '$1&gt;');
-	}
-
-	/**
-	 * Escapes processing instruction content by replacing `>` with `&gt`.
-	 */
-	function escapeProcessingInstructionContent(rawContent) {
-	  return rawContent.includes('>')
-	    ? rawContent.replaceAll('>', '&gt;')
-	    : rawContent;
-	}
-
-	function serializeOne(kid, parent) {
-	  var s = '';
-	  switch(kid.nodeType) {
-	    case 1: //ELEMENT_NODE
-	      var ns = kid.namespaceURI;
-	      var html = ns === NAMESPACE.HTML;
-	      var tagname = (html || ns === NAMESPACE.SVG || ns === NAMESPACE.MATHML) ? kid.localName : kid.tagName;
-
-	      s += '<' + tagname;
-
-	      for(var j = 0, k = kid._numattrs; j < k; j++) {
-	        var a = kid._attr(j);
-	        s += ' ' + attrname(a);
-	        if (a.value !== undefined) s += '="' + escapeAttr(a.value) + '"';
-	      }
-	      s += '>';
-
-	      if (!(html && emptyElements[tagname])) {
-	        var ss = kid.serialize();
-	        // If an element can have raw content, this content may
-	        // potentially require escaping to avoid XSS.
-	        var upperTag = tagname.toUpperCase();
-	        if (hasRawContent[upperTag] && !hasRawContentFallback[upperTag] && ss.includes('</')) {
-	          ss = escapeMatchingClosingTag(ss, tagname);
-	          const fallbackTags = fallbackRawContentTags(parent);
-	          for (const fallbackTag of fallbackTags) {
-	            ss = escapeMatchingClosingTag(ss, fallbackTag);
-	          }
-	        }
-	        if (html && extraNewLine[tagname] && ss.charAt(0)==='\n') s += '\n';
-	        // Serialize children and add end tag for all others
-	        s += ss;
-	        s += '</' + tagname + '>';
-	      }
-	      break;
-	    case 3: //TEXT_NODE
-	    case 4: //CDATA_SECTION_NODE
-	      var parenttag;
-	      if (parent.nodeType === 1 /*ELEMENT_NODE*/ &&
-	        parent.namespaceURI === NAMESPACE.HTML)
-	        parenttag = parent.tagName;
-	      else
-	        parenttag = '';
-
-	      if (hasRawContent[parenttag]) {
-	        // Preserve actual child element markup in fallback elements such as
-	        // <noscript>, but do not emit text-node payloads as raw HTML.
-	        s += hasRawContentFallback[parenttag] ? escapeFallbackRawText(kid.data, parent.localName, fallbackRawContentTags(parent.parentNode)) : kid.data;
-	      } else {
-	        s += escape(kid.data);
-	      }
-	      break;
-	    case 8: //COMMENT_NODE
-	      let commentData = escapeClosingCommentTag(kid.data);
-	      if (commentData.includes('</')) {
-	        const fallbackTags = fallbackRawContentTags(parent);
-	        for (const fallbackTag of fallbackTags) {
-	          commentData = escapeMatchingClosingTag(commentData, fallbackTag);
-	        }
-	      }
-	      s += '<!--' + commentData + '-->';
-	      break;
-	    case 7: //PROCESSING_INSTRUCTION_NODE
-	      let content = escapeProcessingInstructionContent(kid.data);
-	      if (content.includes('</')) {
-	        const fallbackTags = fallbackRawContentTags(parent);
-	        for (const fallbackTag of fallbackTags) {
-	          content = escapeMatchingClosingTag(content, fallbackTag);
-	        }
-	      }
-	      s += '<?' + kid.target + ' ' + content + '?>';
-	      break;
-	    case 10: //DOCUMENT_TYPE_NODE
-	      s += '<!DOCTYPE ' + kid.name + '>';
-	      break;
-	    default:
-	      utils.InvalidStateError();
-	  }
-	  return s;
-	}
-	return NodeUtils;
-}
-
-var Node_1;
-var hasRequiredNode;
-
-function requireNode () {
-	if (hasRequiredNode) return Node_1;
-	hasRequiredNode = 1;
-	Node_1 = Node;
-
-	var EventTarget = requireEventTarget();
-	var LinkedList = requireLinkedList();
-	var NodeUtils = requireNodeUtils();
-	var utils = requireUtils();
-
-	// All nodes have a nodeType and an ownerDocument.
-	// Once inserted, they also have a parentNode.
-	// This is an abstract class; all nodes in a document are instances
-	// of a subtype, so all the properties are defined by more specific
-	// constructors.
-	function Node() {
-	  EventTarget.call(this);
-	  this.parentNode = null;
-	  this._nextSibling = this._previousSibling = this;
-	  this._index = undefined;
-	}
-
-	var ELEMENT_NODE                = Node.ELEMENT_NODE = 1;
-	var ATTRIBUTE_NODE              = Node.ATTRIBUTE_NODE = 2;
-	var TEXT_NODE                   = Node.TEXT_NODE = 3;
-	var CDATA_SECTION_NODE          = Node.CDATA_SECTION_NODE = 4;
-	var ENTITY_REFERENCE_NODE       = Node.ENTITY_REFERENCE_NODE = 5;
-	var ENTITY_NODE                 = Node.ENTITY_NODE = 6;
-	var PROCESSING_INSTRUCTION_NODE = Node.PROCESSING_INSTRUCTION_NODE = 7;
-	var COMMENT_NODE                = Node.COMMENT_NODE = 8;
-	var DOCUMENT_NODE               = Node.DOCUMENT_NODE = 9;
-	var DOCUMENT_TYPE_NODE          = Node.DOCUMENT_TYPE_NODE = 10;
-	var DOCUMENT_FRAGMENT_NODE      = Node.DOCUMENT_FRAGMENT_NODE = 11;
-	var NOTATION_NODE               = Node.NOTATION_NODE = 12;
-
-	var DOCUMENT_POSITION_DISCONNECTED            = Node.DOCUMENT_POSITION_DISCONNECTED = 0x01;
-	var DOCUMENT_POSITION_PRECEDING               = Node.DOCUMENT_POSITION_PRECEDING = 0x02;
-	var DOCUMENT_POSITION_FOLLOWING               = Node.DOCUMENT_POSITION_FOLLOWING = 0x04;
-	var DOCUMENT_POSITION_CONTAINS                = Node.DOCUMENT_POSITION_CONTAINS = 0x08;
-	var DOCUMENT_POSITION_CONTAINED_BY            = Node.DOCUMENT_POSITION_CONTAINED_BY = 0x10;
-	var DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC = Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC = 0x20;
-
-	Node.prototype = Object.create(EventTarget.prototype, {
-
-	  // Node that are not inserted into the tree inherit a null parent
-
-	  // XXX: the baseURI attribute is defined by dom core, but
-	  // a correct implementation of it requires HTML features, so
-	  // we'll come back to this later.
-	  baseURI: { get: utils.nyi },
-
-	  parentElement: { get: function() {
-	    return (this.parentNode && this.parentNode.nodeType===ELEMENT_NODE) ? this.parentNode : null;
-	  }},
-
-	  hasChildNodes: { value: utils.shouldOverride },
-
-	  firstChild: { get: utils.shouldOverride },
-
-	  lastChild: { get: utils.shouldOverride },
-
-	  isConnected: {
-	    get: function () {
-	      let node = this;
-	      while (node != null) {
-	        if (node.nodeType === Node.DOCUMENT_NODE) {
-	          return true;
-	        }
-
-	        node = node.parentNode;
-	        if (node != null && node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
-	          node = node.host;
-	        }
-	      }
-	      return false;
-	    },
-	  },
-
-	  previousSibling: { get: function() {
-	    var parent = this.parentNode;
-	    if (!parent) return null;
-	    if (this === parent.firstChild) return null;
-	    return this._previousSibling;
-	  }},
-
-	  nextSibling: { get: function() {
-	    var parent = this.parentNode, next = this._nextSibling;
-	    if (!parent) return null;
-	    if (next === parent.firstChild) return null;
-	    return next;
-	  }},
-
-	  textContent: {
-	    // Should override for DocumentFragment/Element/Attr/Text/PI/Comment
-	    get: function() { return null; },
-	    set: function(v) { /* do nothing */ },
-	  },
-
-	  innerText: {
-	    // Should override for DocumentFragment/Element/Attr/Text/PI/Comment
-	    get: function() { return null; },
-	    set: function(v) { /* do nothing */ },
-	  },
-
-	  _countChildrenOfType: { value: function(type) {
-	    var sum = 0;
-	    for (var kid = this.firstChild; kid !== null; kid = kid.nextSibling) {
-	      if (kid.nodeType === type) sum++;
-	    }
-	    return sum;
-	  }},
-
-	  _ensureInsertValid: { value: function _ensureInsertValid(node, child, isPreinsert) {
-	    var parent = this, i, kid;
-	    if (!node.nodeType) throw new TypeError('not a node');
-	    // 1. If parent is not a Document, DocumentFragment, or Element
-	    // node, throw a HierarchyRequestError.
-	    switch (parent.nodeType) {
-	    case DOCUMENT_NODE:
-	    case DOCUMENT_FRAGMENT_NODE:
-	    case ELEMENT_NODE:
-	      break;
-	    default: utils.HierarchyRequestError();
-	    }
-	    // 2. If node is a host-including inclusive ancestor of parent,
-	    // throw a HierarchyRequestError.
-	    if (node.isAncestor(parent)) utils.HierarchyRequestError();
-	    // 3. If child is not null and its parent is not parent, then
-	    // throw a NotFoundError. (replaceChild omits the 'child is not null'
-	    // and throws a TypeError here if child is null.)
-	    if (child !== null || !isPreinsert) {
-	      if (child.parentNode !== parent) utils.NotFoundError();
-	    }
-	    // 4. If node is not a DocumentFragment, DocumentType, Element,
-	    // Text, ProcessingInstruction, or Comment node, throw a
-	    // HierarchyRequestError.
-	    switch (node.nodeType) {
-	    case DOCUMENT_FRAGMENT_NODE:
-	    case DOCUMENT_TYPE_NODE:
-	    case ELEMENT_NODE:
-	    case TEXT_NODE:
-	    case PROCESSING_INSTRUCTION_NODE:
-	    case COMMENT_NODE:
-	      break;
-	    default: utils.HierarchyRequestError();
-	    }
-	    // 5. If either node is a Text node and parent is a document, or
-	    // node is a doctype and parent is not a document, throw a
-	    // HierarchyRequestError.
-	    // 6. If parent is a document, and any of the statements below, switched
-	    // on node, are true, throw a HierarchyRequestError.
-	    if (parent.nodeType === DOCUMENT_NODE) {
-	      switch (node.nodeType) {
-	      case TEXT_NODE:
-	        utils.HierarchyRequestError();
-	        break;
-	      case DOCUMENT_FRAGMENT_NODE:
-	        // 6a1. If node has more than one element child or has a Text
-	        // node child.
-	        if (node._countChildrenOfType(TEXT_NODE) > 0)
-	          utils.HierarchyRequestError();
-	        switch (node._countChildrenOfType(ELEMENT_NODE)) {
-	        case 0:
-	          break;
-	        case 1:
-	          // 6a2. Otherwise, if node has one element child and either
-	          // parent has an element child, child is a doctype, or child
-	          // is not null and a doctype is following child. [preinsert]
-	          // 6a2. Otherwise, if node has one element child and either
-	          // parent has an element child that is not child or a
-	          // doctype is following child. [replaceWith]
-	          if (child !== null /* always true here for replaceWith */) {
-	            if (isPreinsert && child.nodeType === DOCUMENT_TYPE_NODE)
-	              utils.HierarchyRequestError();
-	            for (kid = child.nextSibling; kid !== null; kid = kid.nextSibling) {
-	              if (kid.nodeType === DOCUMENT_TYPE_NODE)
-	                utils.HierarchyRequestError();
-	            }
-	          }
-	          i = parent._countChildrenOfType(ELEMENT_NODE);
-	          if (isPreinsert) {
-	            // "parent has an element child"
-	            if (i > 0)
-	              utils.HierarchyRequestError();
-	          } else {
-	            // "parent has an element child that is not child"
-	            if (i > 1 || (i === 1 && child.nodeType !== ELEMENT_NODE))
-	              utils.HierarchyRequestError();
-	          }
-	          break;
-	        default: // 6a1, continued. (more than one Element child)
-	          utils.HierarchyRequestError();
-	        }
-	        break;
-	      case ELEMENT_NODE:
-	        // 6b. parent has an element child, child is a doctype, or
-	        // child is not null and a doctype is following child. [preinsert]
-	        // 6b. parent has an element child that is not child or a
-	        // doctype is following child. [replaceWith]
-	        if (child !== null /* always true here for replaceWith */) {
-	          if (isPreinsert && child.nodeType === DOCUMENT_TYPE_NODE)
-	            utils.HierarchyRequestError();
-	          for (kid = child.nextSibling; kid !== null; kid = kid.nextSibling) {
-	            if (kid.nodeType === DOCUMENT_TYPE_NODE)
-	              utils.HierarchyRequestError();
-	          }
-	        }
-	        i = parent._countChildrenOfType(ELEMENT_NODE);
-	        if (isPreinsert) {
-	          // "parent has an element child"
-	          if (i > 0)
-	            utils.HierarchyRequestError();
-	        } else {
-	          // "parent has an element child that is not child"
-	          if (i > 1 || (i === 1 && child.nodeType !== ELEMENT_NODE))
-	            utils.HierarchyRequestError();
-	        }
-	        break;
-	      case DOCUMENT_TYPE_NODE:
-	        // 6c. parent has a doctype child, child is non-null and an
-	        // element is preceding child, or child is null and parent has
-	        // an element child. [preinsert]
-	        // 6c. parent has a doctype child that is not child, or an
-	        // element is preceding child. [replaceWith]
-	        if (child === null) {
-	          if (parent._countChildrenOfType(ELEMENT_NODE))
-	            utils.HierarchyRequestError();
-	        } else {
-	          // child is always non-null for [replaceWith] case
-	          for (kid = parent.firstChild; kid !== null; kid = kid.nextSibling) {
-	            if (kid === child) break;
-	            if (kid.nodeType === ELEMENT_NODE)
-	              utils.HierarchyRequestError();
-	          }
-	        }
-	        i = parent._countChildrenOfType(DOCUMENT_TYPE_NODE);
-	        if (isPreinsert) {
-	          // "parent has an doctype child"
-	          if (i > 0)
-	            utils.HierarchyRequestError();
-	        } else {
-	          // "parent has an doctype child that is not child"
-	          if (i > 1 || (i === 1 && child.nodeType !== DOCUMENT_TYPE_NODE))
-	            utils.HierarchyRequestError();
-	        }
-	        break;
-	      }
-	    } else {
-	      // 5, continued: (parent is not a document)
-	      if (node.nodeType === DOCUMENT_TYPE_NODE) utils.HierarchyRequestError();
-	    }
-	  }},
-
-	  insertBefore: { value: function insertBefore(node, child) {
-	    var parent = this;
-	    // 1. Ensure pre-insertion validity
-	    parent._ensureInsertValid(node, child, true);
-	    // 2. Let reference child be child.
-	    var refChild = child;
-	    // 3. If reference child is node, set it to node's next sibling
-	    if (refChild === node) { refChild = node.nextSibling; }
-	    // 4. Adopt node into parent's node document.
-	    parent.doc.adoptNode(node);
-	    // 5. Insert node into parent before reference child.
-	    node._insertOrReplace(parent, refChild, false);
-	    // 6. Return node
-	    return node;
-	  }},
-
-
-	  appendChild: { value: function(child) {
-	    // This invokes _appendChild after doing validity checks.
-	    return this.insertBefore(child, null);
-	  }},
-
-	  _appendChild: { value: function(child) {
-	    child._insertOrReplace(this, null, false);
-	  }},
-
-	  removeChild: { value: function removeChild(child) {
-	    var parent = this;
-	    if (!child.nodeType) throw new TypeError('not a node');
-	    if (child.parentNode !== parent) utils.NotFoundError();
-	    child.remove();
-	    return child;
-	  }},
-
-	  // To replace a `child` with `node` within a `parent` (this)
-	  replaceChild: { value: function replaceChild(node, child) {
-	    var parent = this;
-	    // Ensure validity (slight differences from pre-insertion check)
-	    parent._ensureInsertValid(node, child, false);
-	    // Adopt node into parent's node document.
-	    if (node.doc !== parent.doc) {
-	      // XXX adoptNode has side-effect of removing node from its parent
-	      // and generating a mutation event, thus causing the _insertOrReplace
-	      // to generate two deletes and an insert instead of a 'move'
-	      // event.  It looks like the new MutationObserver stuff avoids
-	      // this problem, but for now let's only adopt (ie, remove `node`
-	      // from its parent) here if we need to.
-	      parent.doc.adoptNode(node);
-	    }
-	    // Do the replace.
-	    node._insertOrReplace(parent, child, true);
-	    return child;
-	  }},
-
-	  // See: http://ejohn.org/blog/comparing-document-position/
-	  contains: { value: function contains(node) {
-	    if (node === null) { return false; }
-	    if (this === node) { return true; /* inclusive descendant */ }
-	    /* jshint bitwise: false */
-	    return (this.compareDocumentPosition(node) &
-	            DOCUMENT_POSITION_CONTAINED_BY) !== 0;
-	  }},
-
-	  compareDocumentPosition: { value: function compareDocumentPosition(that){
-	    // Basic algorithm for finding the relative position of two nodes.
-	    // Make a list the ancestors of each node, starting with the
-	    // document element and proceeding down to the nodes themselves.
-	    // Then, loop through the lists, looking for the first element
-	    // that differs.  The order of those two elements give the
-	    // order of their descendant nodes.  Or, if one list is a prefix
-	    // of the other one, then that node contains the other.
-
-	    if (this === that) return 0;
-
-	    // If they're not owned by the same document or if one is rooted
-	    // and one is not, then they're disconnected.
-	    if (this.doc !== that.doc ||
-	      this.rooted !== that.rooted)
-	      return (DOCUMENT_POSITION_DISCONNECTED +
-	          DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC);
-
-	    // Get arrays of ancestors for this and that
-	    var these = [], those = [];
-	    for(var n = this; n !== null; n = n.parentNode) these.push(n);
-	    for(n = that; n !== null; n = n.parentNode) those.push(n);
-	    these.reverse();  // So we start with the outermost
-	    those.reverse();
-
-	    if (these[0] !== those[0]) // No common ancestor
-	      return (DOCUMENT_POSITION_DISCONNECTED +
-	          DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC);
-
-	    n = Math.min(these.length, those.length);
-	    for(var i = 1; i < n; i++) {
-	      if (these[i] !== those[i]) {
-	        // We found two different ancestors, so compare
-	        // their positions
-	        if (these[i].index < those[i].index)
-	          return DOCUMENT_POSITION_FOLLOWING;
-	        else
-	          return DOCUMENT_POSITION_PRECEDING;
-	      }
-	    }
-
-	    // If we get to here, then one of the nodes (the one with the
-	    // shorter list of ancestors) contains the other one.
-	    if (these.length < those.length)
-	      return (DOCUMENT_POSITION_FOLLOWING +
-	          DOCUMENT_POSITION_CONTAINED_BY);
-	    else
-	      return (DOCUMENT_POSITION_PRECEDING +
-	          DOCUMENT_POSITION_CONTAINS);
-	  }},
-
-	  isSameNode: {value : function isSameNode(node) {
-	    return this === node;
-	  }},
-
-
-	  // This method implements the generic parts of node equality testing
-	  // and defers to the (non-recursive) type-specific isEqual() method
-	  // defined by subclasses
-	  isEqualNode: { value: function isEqualNode(node) {
-	    if (!node) return false;
-	    if (node.nodeType !== this.nodeType) return false;
-
-	    // Check type-specific properties for equality
-	    if (!this.isEqual(node)) return false;
-
-	    // Now check children for number and equality
-	    for (var c1 = this.firstChild, c2 = node.firstChild;
-	         c1 && c2;
-	         c1 = c1.nextSibling, c2 = c2.nextSibling) {
-	      if (!c1.isEqualNode(c2)) return false;
-	    }
-	    return c1 === null && c2 === null;
-	  }},
-
-	  // This method delegates shallow cloning to a clone() method
-	  // that each concrete subclass must implement
-	  cloneNode: { value: function(deep) {
-	    // Clone this node
-	    var clone = this.clone();
-
-	    // Handle the recursive case if necessary
-	    if (deep) {
-	      for (var kid = this.firstChild; kid !== null; kid = kid.nextSibling) {
-	        clone._appendChild(kid.cloneNode(true));
-	      }
-	    }
-
-	    return clone;
-	  }},
-
-	  lookupPrefix: { value: function lookupPrefix(ns) {
-	    var e;
-	    if (ns === '' || ns === null || ns === undefined) return null;
-	    switch(this.nodeType) {
-	    case ELEMENT_NODE:
-	      return this._lookupNamespacePrefix(ns, this);
-	    case DOCUMENT_NODE:
-	      e = this.documentElement;
-	      return e ? e.lookupPrefix(ns) : null;
-	    case ENTITY_NODE:
-	    case NOTATION_NODE:
-	    case DOCUMENT_FRAGMENT_NODE:
-	    case DOCUMENT_TYPE_NODE:
-	      return null;
-	    case ATTRIBUTE_NODE:
-	      e = this.ownerElement;
-	      return e ? e.lookupPrefix(ns) : null;
-	    default:
-	      e = this.parentElement;
-	      return e ? e.lookupPrefix(ns) : null;
-	    }
-	  }},
-
-
-	  lookupNamespaceURI: {value: function lookupNamespaceURI(prefix) {
-	    if (prefix === '' || prefix === undefined) { prefix = null; }
-	    var e;
-	    switch(this.nodeType) {
-	    case ELEMENT_NODE:
-	      return utils.shouldOverride();
-	    case DOCUMENT_NODE:
-	      e = this.documentElement;
-	      return e ? e.lookupNamespaceURI(prefix) : null;
-	    case ENTITY_NODE:
-	    case NOTATION_NODE:
-	    case DOCUMENT_TYPE_NODE:
-	    case DOCUMENT_FRAGMENT_NODE:
-	      return null;
-	    case ATTRIBUTE_NODE:
-	      e = this.ownerElement;
-	      return e ? e.lookupNamespaceURI(prefix) : null;
-	    default:
-	      e = this.parentElement;
-	      return e ? e.lookupNamespaceURI(prefix) : null;
-	    }
-	  }},
-
-	  isDefaultNamespace: { value: function isDefaultNamespace(ns) {
-	    if (ns === '' || ns === undefined) { ns = null; }
-	    var defaultNamespace = this.lookupNamespaceURI(null);
-	    return (defaultNamespace === ns);
-	  }},
-
-	  // Utility methods for nodes.  Not part of the DOM
-
-	  // Return the index of this node in its parent.
-	  // Throw if no parent, or if this node is not a child of its parent
-	  index: { get: function() {
-	    var parent = this.parentNode;
-	    if (this === parent.firstChild) return 0; // fast case
-	    var kids = parent.childNodes;
-	    if (this._index === undefined || kids[this._index] !== this) {
-	      // Ensure that we don't have an O(N^2) blowup if none of the
-	      // kids have defined indices yet and we're traversing via
-	      // nextSibling or previousSibling
-	      for (var i=0; i<kids.length; i++) {
-	        kids[i]._index = i;
-	      }
-	      utils.assert(kids[this._index] === this);
-	    }
-	    return this._index;
-	  }},
-
-	  // Return true if this node is equal to or is an ancestor of that node
-	  // Note that nodes are considered to be ancestors of themselves
-	  isAncestor: { value: function(that) {
-	    // If they belong to different documents, then they're unrelated.
-	    if (this.doc !== that.doc) return false;
-	    // If one is rooted and one isn't then they're not related
-	    if (this.rooted !== that.rooted) return false;
-
-	    // Otherwise check by traversing the parentNode chain
-	    for(var e = that; e; e = e.parentNode) {
-	      if (e === this) return true;
-	    }
-	    return false;
-	  }},
-
-	  // DOMINO Changed the behavior to conform with the specs. See:
-	  // https://groups.google.com/d/topic/mozilla.dev.platform/77sIYcpdDmc/discussion
-	  ensureSameDoc: { value: function(that) {
-	    if (that.ownerDocument === null) {
-	      that.ownerDocument = this.doc;
-	    }
-	    else if(that.ownerDocument !== this.doc) {
-	      utils.WrongDocumentError();
-	    }
-	  }},
-
-	  removeChildren: { value: utils.shouldOverride },
-
-	  // Insert this node as a child of parent before the specified child,
-	  // or insert as the last child of parent if specified child is null,
-	  // or replace the specified child with this node, firing mutation events as
-	  // necessary
-	  _insertOrReplace: { value: function _insertOrReplace(parent, before, isReplace) {
-	    var child = this, before_index, i;
-
-	    if (child.nodeType === DOCUMENT_FRAGMENT_NODE && child.rooted) {
-	      utils.HierarchyRequestError();
-	    }
-
-	    /* Ensure index of `before` is cached before we (possibly) remove it. */
-	    if (parent._childNodes) {
-	      before_index = (before === null) ? parent._childNodes.length :
-	        before.index; /* ensure _index is cached */
-
-	      // If we are already a child of the specified parent, then
-	      // the index may have to be adjusted.
-	      if (child.parentNode === parent) {
-	        var child_index = child.index;
-	        // If the child is before the spot it is to be inserted at,
-	        // then when it is removed, the index of that spot will be
-	        // reduced.
-	        if (child_index < before_index) {
-	          before_index--;
-	        }
-	      }
-	    }
-
-	    // Delete the old child
-	    if (isReplace) {
-	      if (before.rooted) before.doc.mutateRemove(before);
-	      before.parentNode = null;
-	    }
-
-	    var n = before;
-	    if (n === null) { n = parent.firstChild; }
-
-	    // If both the child and the parent are rooted, then we want to
-	    // transplant the child without uprooting and rerooting it.
-	    var bothRooted = child.rooted && parent.rooted;
-	    if (child.nodeType === DOCUMENT_FRAGMENT_NODE) {
-	      var spliceArgs = [0, isReplace ? 1 : 0], next;
-	      for (var kid = child.firstChild; kid !== null; kid = next) {
-	        next = kid.nextSibling;
-	        spliceArgs.push(kid);
-	        kid.parentNode = parent;
-	      }
-	      var len = spliceArgs.length;
-	      // Add all nodes to the new parent, overwriting the old child
-	      if (isReplace) {
-	        LinkedList.replace(n, len > 2 ? spliceArgs[2] : null);
-	      } else if (len > 2 && n !== null) {
-	        LinkedList.insertBefore(spliceArgs[2], n);
-	      }
-	      if (parent._childNodes) {
-	        spliceArgs[0] = (before === null) ?
-	          parent._childNodes.length : before._index;
-	        parent._childNodes.splice.apply(parent._childNodes, spliceArgs);
-	        for (i=2; i<len; i++) {
-	          spliceArgs[i]._index = spliceArgs[0] + (i - 2);
-	        }
-	      } else if (parent._firstChild === before) {
-	        if (len > 2) {
-	          parent._firstChild = spliceArgs[2];
-	        } else if (isReplace) {
-	          parent._firstChild = null;
-	        }
-	      }
-	      // Remove all nodes from the document fragment
-	      if (child._childNodes) {
-	        child._childNodes.length = 0;
-	      } else {
-	        child._firstChild = null;
-	      }
-	      // Call the mutation handlers
-	      // Use spliceArgs since the original array has been destroyed. The
-	      // liveness guarantee requires us to clone the array so that
-	      // references to the childNodes of the DocumentFragment will be empty
-	      // when the insertion handlers are called.
-	      if (parent.rooted) {
-	        parent.modify();
-	        for (i = 2; i < len; i++) {
-	          parent.doc.mutateInsert(spliceArgs[i]);
-	        }
-	      }
-	    } else {
-	      if (before === child) { return; }
-	      if (bothRooted) {
-	        // Remove the child from its current position in the tree
-	        // without calling remove(), since we don't want to uproot it.
-	        child._remove();
-	      } else if (child.parentNode) {
-	        child.remove();
-	      }
-
-	      // Insert it as a child of its new parent
-	      child.parentNode = parent;
-	      if (isReplace) {
-	        LinkedList.replace(n, child);
-	        if (parent._childNodes) {
-	          child._index = before_index;
-	          parent._childNodes[before_index] = child;
-	        } else if (parent._firstChild === before) {
-	          parent._firstChild = child;
-	        }
-	      } else {
-	        if (n !== null) {
-	          LinkedList.insertBefore(child, n);
-	        }
-	        if (parent._childNodes) {
-	          child._index = before_index;
-	          parent._childNodes.splice(before_index, 0, child);
-	        } else if (parent._firstChild === before) {
-	          parent._firstChild = child;
-	        }
-	      }
-	      if (bothRooted) {
-	        parent.modify();
-	        // Generate a move mutation event
-	        parent.doc.mutateMove(child);
-	      } else if (parent.rooted) {
-	        parent.modify();
-	        parent.doc.mutateInsert(child);
-	      }
-	    }
-	  }},
-
-
-	  // Return the lastModTime value for this node. (For use as a
-	  // cache invalidation mechanism. If the node does not already
-	  // have one, initialize it from the owner document's modclock
-	  // property. (Note that modclock does not return the actual
-	  // time; it is simply a counter incremented on each document
-	  // modification)
-	  lastModTime: { get: function() {
-	    if (!this._lastModTime) {
-	      this._lastModTime = this.doc.modclock;
-	    }
-	    return this._lastModTime;
-	  }},
-
-	  // Increment the owner document's modclock and use the new
-	  // value to update the lastModTime value for this node and
-	  // all of its ancestors. Nodes that have never had their
-	  // lastModTime value queried do not need to have a
-	  // lastModTime property set on them since there is no
-	  // previously queried value to ever compare the new value
-	  // against, so only update nodes that already have a
-	  // _lastModTime property.
-	  modify: { value: function() {
-	    if (this.doc.modclock) { // Skip while doc.modclock == 0
-	      var time = ++this.doc.modclock;
-	      for(var n = this; n; n = n.parentElement) {
-	        if (n._lastModTime) {
-	          n._lastModTime = time;
-	        }
-	      }
-	    }
-	  }},
-
-	  // This attribute is not part of the DOM but is quite helpful.
-	  // It returns the document with which a node is associated.  Usually
-	  // this is the ownerDocument. But ownerDocument is null for the
-	  // document object itself, so this is a handy way to get the document
-	  // regardless of the node type
-	  doc: { get: function() {
-	    return this.ownerDocument || this;
-	  }},
-
-
-	  // If the node has a nid (node id), then it is rooted in a document
-	  rooted: { get: function() {
-	    return !!this._nid;
-	  }},
-
-	  normalize: { value: function() {
-	    var next;
-	    for (var child=this.firstChild; child !== null; child=next) {
-	      next = child.nextSibling;
-
-	      if (child.normalize) {
-	        child.normalize();
-	      }
-
-	      if (child.nodeType !== Node.TEXT_NODE) {
-	        continue;
-	      }
-
-	      if (child.nodeValue === "") {
-	        this.removeChild(child);
-	        continue;
-	      }
-
-	      var prevChild = child.previousSibling;
-	      if (prevChild === null) {
-	        continue;
-	      } else if (prevChild.nodeType === Node.TEXT_NODE) {
-	        // merge this with previous and remove the child
-	        prevChild.appendData(child.nodeValue);
-	        this.removeChild(child);
-	      }
-	    }
-	  }},
-
-	  // Convert the children of a node to an HTML string.
-	  // This is used by the innerHTML getter
-	  // The serialization spec is at:
-	  // http://www.whatwg.org/specs/web-apps/current-work/multipage/the-end.html#serializing-html-fragments
-	  //
-	  // The serialization logic is intentionally implemented in a separate
-	  // `NodeUtils` helper instead of the more obvious choice of a private
-	  // `_serializeOne()` method on the `Node.prototype` in order to avoid
-	  // the megamorphic `this._serializeOne` property access, which reduces
-	  // performance unnecessarily. If you need specialized behavior for a
-	  // certain subclass, you'll need to implement that in `NodeUtils`.
-	  // See https://github.com/fgnass/domino/pull/142 for more information.
-	  serialize: { value: function() {
-	    if (this._innerHTML) {
-	      return this._innerHTML;
-	    }
-	    var s = '';
-	    for (var kid = this.firstChild; kid !== null; kid = kid.nextSibling) {
-	      s += NodeUtils.serializeOne(kid, this);
-	    }
-	    return s;
-	  }},
-
-	  // Non-standard, but often useful for debugging.
-	  outerHTML: {
-	    get: function() {
-	      return NodeUtils.serializeOne(this, { nodeType: 0 });
-	    },
-	    set: utils.nyi,
-	  },
-
-	  // mirror node type properties in the prototype, so they are present
-	  // in instances of Node (and subclasses)
-	  ELEMENT_NODE:                { value: ELEMENT_NODE },
-	  ATTRIBUTE_NODE:              { value: ATTRIBUTE_NODE },
-	  TEXT_NODE:                   { value: TEXT_NODE },
-	  CDATA_SECTION_NODE:          { value: CDATA_SECTION_NODE },
-	  ENTITY_REFERENCE_NODE:       { value: ENTITY_REFERENCE_NODE },
-	  ENTITY_NODE:                 { value: ENTITY_NODE },
-	  PROCESSING_INSTRUCTION_NODE: { value: PROCESSING_INSTRUCTION_NODE },
-	  COMMENT_NODE:                { value: COMMENT_NODE },
-	  DOCUMENT_NODE:               { value: DOCUMENT_NODE },
-	  DOCUMENT_TYPE_NODE:          { value: DOCUMENT_TYPE_NODE },
-	  DOCUMENT_FRAGMENT_NODE:      { value: DOCUMENT_FRAGMENT_NODE },
-	  NOTATION_NODE:               { value: NOTATION_NODE },
-
-	  DOCUMENT_POSITION_DISCONNECTED: { value: DOCUMENT_POSITION_DISCONNECTED },
-	  DOCUMENT_POSITION_PRECEDING:    { value: DOCUMENT_POSITION_PRECEDING },
-	  DOCUMENT_POSITION_FOLLOWING:    { value: DOCUMENT_POSITION_FOLLOWING },
-	  DOCUMENT_POSITION_CONTAINS:     { value: DOCUMENT_POSITION_CONTAINS },
-	  DOCUMENT_POSITION_CONTAINED_BY: { value: DOCUMENT_POSITION_CONTAINED_BY },
-	  DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC: { value: DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC },
-	});
-	return Node_1;
-}
-
-/* jshint esversion: 6 */
-
-var NodeList_es6;
-var hasRequiredNodeList_es6;
-
-function requireNodeList_es6 () {
-	if (hasRequiredNodeList_es6) return NodeList_es6;
-	hasRequiredNodeList_es6 = 1;
-
-	NodeList_es6 = class NodeList extends Array {
-	    constructor(a) {
-	        super((a && a.length) || 0);
-	        if (a) {
-	            for (var idx in a) { this[idx] = a[idx]; }
-	        }
-	    }
-	    item(i) { return this[i] || null; }
-	};
-	return NodeList_es6;
-}
-
-var NodeList_es5;
-var hasRequiredNodeList_es5;
-
-function requireNodeList_es5 () {
-	if (hasRequiredNodeList_es5) return NodeList_es5;
-	hasRequiredNodeList_es5 = 1;
-
-	// No support for subclassing array, return an actual Array object.
-	function item(i) {
-	    /* jshint validthis: true */
-	    return this[i] || null;
-	}
-
-	function NodeList(a) {
-	    if (!a) a = [];
-	    a.item = item;
-	    return a;
-	}
-
-	NodeList_es5 = NodeList;
-	return NodeList_es5;
-}
-
-var NodeList_1;
-var hasRequiredNodeList;
-
-function requireNodeList () {
-	if (hasRequiredNodeList) return NodeList_1;
-	hasRequiredNodeList = 1;
-
-	var NodeList;
-
-	try {
-	    // Attempt to use ES6-style Array subclass if possible.
-	    NodeList = requireNodeList_es6();
-	} catch (e) {
-	    // No support for subclassing array, return an actual Array object.
-	    NodeList = requireNodeList_es5();
-	}
-
-	NodeList_1 = NodeList;
-	return NodeList_1;
-}
-
-var ContainerNode_1;
-var hasRequiredContainerNode;
-
-function requireContainerNode () {
-	if (hasRequiredContainerNode) return ContainerNode_1;
-	hasRequiredContainerNode = 1;
-	ContainerNode_1 = ContainerNode;
-
-	var Node = requireNode();
-	var NodeList = requireNodeList();
-
-	// This class defines common functionality for node subtypes that
-	// can have children
-
-	function ContainerNode() {
-	  Node.call(this);
-	  this._firstChild = this._childNodes = null;
-	}
-
-	// Primary representation is a circular linked list of siblings
-	ContainerNode.prototype = Object.create(Node.prototype, {
-
-	  hasChildNodes: { value: function() {
-	    if (this._childNodes) {
-	      return this._childNodes.length > 0;
-	    }
-	    return this._firstChild !== null;
-	  }},
-
-	  childNodes: { get: function() {
-	    this._ensureChildNodes();
-	    return this._childNodes;
-	  }},
-
-	  firstChild: { get: function() {
-	    if (this._childNodes) {
-	      return this._childNodes.length === 0 ? null : this._childNodes[0];
-	    }
-	    return this._firstChild;
-	  }},
-
-	  lastChild: { get: function() {
-	    var kids = this._childNodes, first;
-	    if (kids) {
-	      return kids.length === 0 ? null: kids[kids.length-1];
-	    }
-	    first = this._firstChild;
-	    if (first === null) { return null; }
-	    return first._previousSibling; // circular linked list
-	  }},
-
-	  _ensureChildNodes: { value: function() {
-	    if (this._childNodes) { return; }
-	    var first = this._firstChild,
-	        kid = first,
-	        childNodes = this._childNodes = new NodeList();
-	    if (first) do {
-	      childNodes.push(kid);
-	      kid = kid._nextSibling;
-	    } while (kid !== first); // circular linked list
-	    this._firstChild = null; // free memory
-	  }},
-
-	  // Remove all of this node's children.  This is a minor
-	  // optimization that only calls modify() once.
-	  removeChildren: { value: function removeChildren() {
-	    var root = this.rooted ? this.ownerDocument : null,
-	        next = this.firstChild,
-	        kid;
-	    while (next !== null) {
-	      kid = next;
-	      next = kid.nextSibling;
-
-	      if (root) root.mutateRemove(kid);
-	      kid.parentNode = null;
-	    }
-	    if (this._childNodes) {
-	      this._childNodes.length = 0;
-	    } else {
-	      this._firstChild = null;
-	    }
-	    this.modify(); // Update last modified type once only
-	  }},
-
-	});
-	return ContainerNode_1;
-}
+var htmlelts = {};
 
 var xmlnames = {};
 
@@ -2111,7 +1020,11 @@ function requireAttributes () {
 	  if (Array.isArray(attr.type)) {
 	    var valid = Object.create(null);
 	    attr.type.forEach(function(val) {
-	      valid[val.value || val] = val.alias || val;
+	      if (typeof val === 'string') {
+	        valid[val] = val;
+	      } else {
+	        valid[val.value] = val.alias;
+	      }
 	    });
 	    var missingValueDefault = attr.missing;
 	    if (missingValueDefault===undefined) { missingValueDefault = null; }
@@ -2128,7 +1041,11 @@ function requireAttributes () {
 	        return v;
 	      },
 	      set: function(v) {
-	        this._setattr(attr.name, v);
+	        if (attr.nullable && (v === null || v === undefined)) {
+	          this.removeAttribute(attr.name);
+	        } else {
+	          this._setattr(attr.name, v);
+	        }
 	      }
 	    };
 	  }
@@ -2257,6 +1174,71 @@ function requireAttributes () {
 	  p._attributeChangeHandlers[name] = handler;
 	};
 	return attributes;
+}
+
+/* jshint esversion: 6 */
+
+var NodeList_es6;
+var hasRequiredNodeList_es6;
+
+function requireNodeList_es6 () {
+	if (hasRequiredNodeList_es6) return NodeList_es6;
+	hasRequiredNodeList_es6 = 1;
+
+	NodeList_es6 = class NodeList extends Array {
+	    constructor(a) {
+	        super((a && a.length) || 0);
+	        if (a) {
+	            for (var idx in a) { this[idx] = a[idx]; }
+	        }
+	    }
+	    item(i) { return this[i] || null; }
+	};
+	return NodeList_es6;
+}
+
+var NodeList_es5;
+var hasRequiredNodeList_es5;
+
+function requireNodeList_es5 () {
+	if (hasRequiredNodeList_es5) return NodeList_es5;
+	hasRequiredNodeList_es5 = 1;
+
+	// No support for subclassing array, return an actual Array object.
+	function item(i) {
+	    /* jshint validthis: true */
+	    return this[i] || null;
+	}
+
+	function NodeList(a) {
+	    if (!a) a = [];
+	    a.item = item;
+	    return a;
+	}
+
+	NodeList_es5 = NodeList;
+	return NodeList_es5;
+}
+
+var NodeList_1;
+var hasRequiredNodeList;
+
+function requireNodeList () {
+	if (hasRequiredNodeList) return NodeList_1;
+	hasRequiredNodeList = 1;
+
+	var NodeList;
+
+	try {
+	    // Attempt to use ES6-style Array subclass if possible.
+	    NodeList = requireNodeList_es6();
+	} catch (e) {
+	    // No support for subclassing array, return an actual Array object.
+	    NodeList = requireNodeList_es5();
+	}
+
+	NodeList_1 = NodeList;
+	return NodeList_1;
 }
 
 var FilteredElementList_1;
@@ -3058,6 +2040,9 @@ function requireSelect () {
 		    return attr.indexOf(val) !== -1;
 		  },
 		  '~=': function(attr, val) {
+		    // An empty token never matches and would prevent the search from advancing.
+		    if (val === '') return false;
+
 		    var i
 		      , s
 		      , f
@@ -3174,7 +2159,14 @@ function requireSelect () {
 		 */
 
 		var rules = {
-		  escape: /\\(?:[^0-9A-Fa-f\r\n]|[0-9A-Fa-f]{1,6}[\r\n\t ]?)/g,
+		  // A hexadecimal escape takes the longest run of hex digits it can, up to six.
+		  // Spelling that as `[0-9A-Fa-f]{1,6}` also lets the engine hand digits back to
+		  // the `[-_a-zA-Z0-9]` branch of `cssid`, so `\aaa` has three readings and an
+		  // identifier built from n such runs has 3^n of them: a selector that ultimately
+		  // fails to parse costs exponential time. Pinning the run to either "exactly six"
+		  // or "fewer than six, and not followed by another hex digit" leaves a single
+		  // reading without changing which escapes are accepted.
+		  escape: /\\(?:[^0-9A-Fa-f\r\n]|(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{1,5}(?![0-9A-Fa-f]))[\r\n\t ]?)/g,
 		  str_escape: /(escape)|\\(\n|\r\n?|\f)/g,
 		  nonascii: /[\u00A0-\uFFFF]/,
 		  cssid: /(?:(?!-?[0-9])(?:escape|nonascii|[-_a-zA-Z0-9])+)/,
@@ -3184,7 +2176,15 @@ function requireSelect () {
 		  combinator: /^(?: +([^ \w*.#\\]) +|( )+|([^ \w*.#\\]))(?! *$)/,
 		  attr: /^\[(cssid)(?:([^\w]?=)(inside))?\]/,
 		  pseudo: /^(:cssid)(?:\((inside)\))?/,
-		  inside: /(?:"(?:\\"|[^"])*"|'(?:\\'|[^'])*'|<[^"'>]*>|\\["'>]|[^"'>])*/,
+		  // Every alternative below is disjoint on its first character, so a value has
+		  // exactly one reading: `\` always starts an escape pair (the plain branch and
+		  // the in-string branch both exclude it) and `<` always opens a nested group.
+		  // Letting them overlap instead -- `\\["'>]` against `[^"'>]`, which also
+		  // matches a lone `\` -- gives `\"` two readings and a value of n of them 2^n,
+		  // the same exponential parse as `escape` above. The trailing `\\?` keeps a
+		  // lone backslash before the closing delimiter acceptable, as browsers do,
+		  // without putting that choice inside the loop.
+		  inside: /(?:"(?:\\[\s\S]|[^\\"])*"|'(?:\\[\s\S]|[^\\'])*'|<[^"'>]*>|\\[\s\S]|[^\\"'<>])*\\?/,
 		  ident: /^(cssid)$/
 		};
 
@@ -3208,7 +2208,10 @@ function requireSelect () {
 		 */
 
 		var compile = function(sel_) {
-		  var sel = sel_.replace(/^\s+|\s+$/g, '')
+		  // `String.prototype.trim` removes exactly the code points `\s` matches, but scans
+		  // instead of backtracking. `/^\s+|\s+$/g` makes `\s+$` retry from every position in
+		  // an interior whitespace run, which is quadratic in the length of that run.
+		  var sel = sel_.trim()
 		    , test
 		    , filter = []
 		    , buff = []
@@ -3321,9 +2324,16 @@ function requireSelect () {
 		  // attr value
 		  if (cap[4]) {
 		    var value = cap[6];
-		    var i = /["'\s]\s*I$/i.test(value);
+		    // `["'\s]\s*I$` is equivalent to `["'\s]I$`: when `\s*` takes anything at all, the
+		    // character before the `I` is itself whitespace and so satisfies `["'\s]` on its own.
+		    // The shorter spelling cannot retry from every position of a long whitespace run.
+		    var i = /["'\s]I$/i.test(value);
 		    if (i) {
-		      value = value.replace(/\s*I$/i, '');
+		      // Drop the `I` and the whitespace run immediately before it -- the same text
+		      // `/\s*I$/` matched, found by scanning back rather than by backtracking.
+		      var end = value.length - 1;
+		      while (end > 0 && /\s/.test(value.charAt(end - 1))) { end--; }
+		      value = value.slice(0, end);
 		    }
 		    return selectors.attr(decodeid(cap[4]), cap[5] || '-', unquote(value), i);
 		  }
@@ -3486,6 +2496,94 @@ function requireSelect () {
 		}; 
 	} (select, select.exports));
 	return select.exports;
+}
+
+var ContainerNode_1;
+var hasRequiredContainerNode;
+
+function requireContainerNode () {
+	if (hasRequiredContainerNode) return ContainerNode_1;
+	hasRequiredContainerNode = 1;
+	ContainerNode_1 = ContainerNode;
+
+	var Node = requireNode();
+	var NodeList = requireNodeList();
+
+	// This class defines common functionality for node subtypes that
+	// can have children
+
+	function ContainerNode() {
+	  Node.call(this);
+	  this._firstChild = this._childNodes = null;
+	}
+
+	// Primary representation is a circular linked list of siblings
+	ContainerNode.prototype = Object.create(Node.prototype, {
+
+	  hasChildNodes: { value: function() {
+	    if (this._childNodes) {
+	      return this._childNodes.length > 0;
+	    }
+	    return this._firstChild !== null;
+	  }},
+
+	  childNodes: { get: function() {
+	    this._ensureChildNodes();
+	    return this._childNodes;
+	  }},
+
+	  firstChild: { get: function() {
+	    if (this._childNodes) {
+	      return this._childNodes.length === 0 ? null : this._childNodes[0];
+	    }
+	    return this._firstChild;
+	  }},
+
+	  lastChild: { get: function() {
+	    var kids = this._childNodes, first;
+	    if (kids) {
+	      return kids.length === 0 ? null: kids[kids.length-1];
+	    }
+	    first = this._firstChild;
+	    if (first === null) { return null; }
+	    return first._previousSibling; // circular linked list
+	  }},
+
+	  _ensureChildNodes: { value: function() {
+	    if (this._childNodes) { return; }
+	    var first = this._firstChild,
+	        kid = first,
+	        childNodes = this._childNodes = new NodeList();
+	    if (first) do {
+	      childNodes.push(kid);
+	      kid = kid._nextSibling;
+	    } while (kid !== first); // circular linked list
+	    this._firstChild = null; // free memory
+	  }},
+
+	  // Remove all of this node's children.  This is a minor
+	  // optimization that only calls modify() once.
+	  removeChildren: { value: function removeChildren() {
+	    var root = this.rooted ? this.ownerDocument : null,
+	        next = this.firstChild,
+	        kid;
+	    while (next !== null) {
+	      kid = next;
+	      next = kid.nextSibling;
+
+	      if (root) root.mutateRemove(kid);
+	      kid.parentNode = null;
+	    }
+	    if (this._childNodes) {
+	      this._childNodes.length = 0;
+	    } else {
+	      this._firstChild = null;
+	    }
+	    this.modify(); // Update last modified type once only
+	  }},
+
+	});
+	return ContainerNode_1;
 }
 
 var ChildNode_1;
@@ -3733,7 +2831,8 @@ function requireElement () {
 	  this._tagName = undefined;
 
 	  // These properties maintain the set of attributes
-	  this._attrsByQName = Object.create(null); // The qname->Attr map
+	  // Map keeps numeric attribute names out of sparse object-index storage.
+	  this._attrsByQName = new Map();           // The qname->Attr map
 	  this._attrsByLName = Object.create(null); // The ns|lname->Attr map
 	  this._attrKeys = [];     // attr index -> ns|lname
 	}
@@ -4239,7 +3338,7 @@ function requireElement () {
 	    qname = String(qname);
 	    if (/[A-Z]/.test(qname) && this.isHTML)
 	      qname = utils.toASCIILowerCase(qname);
-	    var attr = this._attrsByQName[qname];
+	    var attr = this._attrsByQName.get(qname);
 	    if (!attr) return null;
 
 	    if (Array.isArray(attr))  // If there is more than one
@@ -4259,7 +3358,7 @@ function requireElement () {
 	    qname = String(qname);
 	    if (/[A-Z]/.test(qname) && this.isHTML)
 	      qname = utils.toASCIILowerCase(qname);
-	    return this._attrsByQName[qname] !== undefined;
+	    return this._attrsByQName.has(qname);
 	  }},
 
 	  hasAttributeNS: { value: function hasAttributeNS(ns, lname) {
@@ -4278,7 +3377,7 @@ function requireElement () {
 	    if (!xml.isValidName(qname)) utils.InvalidCharacterError();
 	    if (/[A-Z]/.test(qname) && this.isHTML)
 	      qname = utils.toASCIILowerCase(qname);
-	    var a = this._attrsByQName[qname];
+	    var a = this._attrsByQName.get(qname);
 	    if (a === undefined) {
 	      if (force === undefined || force === true) {
 	        this._setAttribute(qname, '');
@@ -4299,7 +3398,7 @@ function requireElement () {
 	    // XXX: the spec says that this next search should be done
 	    // on the local name, but I think that is an error.
 	    // email pending on www-dom about it.
-	    var attr = this._attrsByQName[qname];
+	    var attr = this._attrsByQName.get(qname);
 	    var isnew;
 	    if (!attr) {
 	      attr = this._newattr(qname);
@@ -4312,7 +3411,7 @@ function requireElement () {
 	    // Now set the attribute value on the new or existing Attr object.
 	    // The Attr.value setter method handles mutation events, etc.
 	    attr.value = value;
-	    if (this._attributes) this._attributes[qname] = attr;
+	    setNamedProperty(this._attributes, qname, attr);
 	    if (isnew && this._newattrhook) this._newattrhook(qname, value);
 	  }},
 
@@ -4387,7 +3486,7 @@ function requireElement () {
 	      utils.InUseAttributeError();
 	    }
 	    var result = null;
-	    var oldAttrs = this._attrsByQName[attr.name];
+	    var oldAttrs = this._attrsByQName.get(attr.name);
 	    if (oldAttrs) {
 	      if (!Array.isArray(oldAttrs)) { oldAttrs = [ oldAttrs ]; }
 	      if (oldAttrs.some(function(a) { return a===attr; })) {
@@ -4426,7 +3525,7 @@ function requireElement () {
 	    if (/[A-Z]/.test(qname) && this.isHTML)
 	      qname = utils.toASCIILowerCase(qname);
 
-	    var attr = this._attrsByQName[qname];
+	    var attr = this._attrsByQName.get(qname);
 	    if (!attr) return;
 
 	    // If there is more than one match for this qname
@@ -4437,13 +3536,13 @@ function requireElement () {
 	        attr = attr.shift();  // remove it from the array
 	      }
 	      else {
-	        this._attrsByQName[qname] = attr[1];
+	        this._attrsByQName.set(qname, attr[1]);
 	        attr = attr[0];
 	      }
 	    }
 	    else {
 	      // only a single match, so remove the qname mapping
-	      this._attrsByQName[qname] = undefined;
+	      this._attrsByQName.delete(qname);
 	    }
 
 	    var ns = attr.namespaceURI;
@@ -4455,7 +3554,7 @@ function requireElement () {
 	    var i = this._attrKeys.indexOf(key);
 	    if (this._attributes) {
 	      Array.prototype.splice.call(this._attributes, i, 1);
-	      this._attributes[qname] = undefined;
+	      setNamedProperty(this._attributes, qname, undefined);
 	    }
 	    this._attrKeys.splice(i, 1);
 
@@ -4524,20 +3623,20 @@ function requireElement () {
 	    // prefix will never have two matching Attr objects (because
 	    // setAttributeNS doesn't allow a non-null namespace with a
 	    // null prefix.
-	    var attr = this._attrsByQName[qname];
+	    var attr = this._attrsByQName.get(qname);
 	    return attr ? attr.value : null;
 	  }},
 
 	  // The raw version of setAttribute for reflected idl attributes.
 	  _setattr: { value: function _setattr(qname, value) {
-	    var attr = this._attrsByQName[qname];
+	    var attr = this._attrsByQName.get(qname);
 	    var isnew;
 	    if (!attr) {
 	      attr = this._newattr(qname);
 	      isnew = true;
 	    }
 	    attr.value = String(value);
-	    if (this._attributes) this._attributes[qname] = attr;
+	    setNamedProperty(this._attributes, qname, attr);
 	    if (isnew && this._newattrhook) this._newattrhook(qname, value);
 	  }},
 
@@ -4546,7 +3645,7 @@ function requireElement () {
 	  _newattr: { value: function _newattr(qname) {
 	    var attr = new Attr(this, qname, null, null);
 	    var key = '|' + qname;
-	    this._attrsByQName[qname] = attr;
+	    this._attrsByQName.set(qname, attr);
 	    this._attrsByLName[key] = attr;
 	    if (this._attributes) {
 	      this._attributes[this._attrKeys.length] = attr;
@@ -4555,52 +3654,48 @@ function requireElement () {
 	    return attr;
 	  }},
 
-	  // Add a qname->Attr mapping to the _attrsByQName object, taking into
+	  // Add a qname->Attr mapping to the _attrsByQName map, taking into
 	  // account that there may be more than one attr object with the
 	  // same qname
 	  _addQName: { value: function(attr) {
 	    var qname = attr.name;
-	    var existing = this._attrsByQName[qname];
+	    var existing = this._attrsByQName.get(qname);
 	    if (!existing) {
-	      this._attrsByQName[qname] = attr;
+	      this._attrsByQName.set(qname, attr);
 	    }
 	    else if (Array.isArray(existing)) {
 	      existing.push(attr);
 	    }
 	    else {
-	      this._attrsByQName[qname] = [existing, attr];
+	      this._attrsByQName.set(qname, [existing, attr]);
 	    }
-	    if (this._attributes) this._attributes[qname] = attr;
+	    setNamedProperty(this._attributes, qname, attr);
 	  }},
 
-	  // Remove a qname->Attr mapping to the _attrsByQName object, taking into
+	  // Remove a qname->Attr mapping from the _attrsByQName map, taking into
 	  // account that there may be more than one attr object with the
 	  // same qname
 	  _removeQName: { value: function(attr) {
 	    var qname = attr.name;
-	    var target = this._attrsByQName[qname];
+	    var target = this._attrsByQName.get(qname);
 
 	    if (Array.isArray(target)) {
 	      var idx = target.indexOf(attr);
 	      utils.assert(idx !== -1); // It must be here somewhere
 	      if (target.length === 2) {
-	        this._attrsByQName[qname] = target[1-idx];
-	        if (this._attributes) {
-	          this._attributes[qname] = this._attrsByQName[qname];
-	        }
+	        this._attrsByQName.set(qname, target[1-idx]);
+	        setNamedProperty(this._attributes, qname, this._attrsByQName.get(qname));
 	      } else {
 	        target.splice(idx, 1);
 	        if (this._attributes && this._attributes[qname] === attr) {
-	          this._attributes[qname] = target[0];
+	          setNamedProperty(this._attributes, qname, target[0]);
 	        }
 	      }
 	    }
 	    else {
 	      utils.assert(target === attr);  // If only one, it must match
-	      this._attrsByQName[qname] = undefined;
-	      if (this._attributes) {
-	        this._attributes[qname] = undefined;
-	      }
+	      this._attrsByQName.delete(qname);
+	      setNamedProperty(this._attributes, qname, undefined);
 	    }
 	  }},
 
@@ -4650,7 +3745,7 @@ function requireElement () {
 	  }},
 
 	  querySelector: { value: function(selector) {
-	    return select(selector, this)[0];
+	    return select(selector, this)[0] ?? null;
 	  }},
 
 	  querySelectorAll: { value: function(selector) {
@@ -4782,15 +3877,30 @@ function requireElement () {
 	// Sneakily export this class for use by Document.createAttribute()
 	Element._Attr = Attr;
 
+	// WebIDL reserves array indices for indexed access, even outside the list.
+	// Mirroring numeric names would also create sparse object-index storage.
+	function isArrayIndex(qname) {
+	  if (qname.length > 10) { return false; }
+	  var index = qname >>> 0;
+	  // Reject noncanonical spellings and 2^32-1, which is not an array index.
+	  return index !== 0xFFFFFFFF && String(index) === qname;
+	}
+
+	// Mirror a qname->Attr mapping onto an already-created NamedNodeMap.
+	function setNamedProperty(attributes, qname, attr) {
+	  if (attributes && !isArrayIndex(qname)) { attributes[qname] = attr; }
+	}
+
 	// The attributes property of an Element will be an instance of this class.
 	// This class is really just a dummy, though. It only defines a length
 	// property and an item() method. The AttrArrayProxy that
 	// defines the public API just uses the Element object itself.
 	function AttributesArray(elt) {
 	  NamedNodeMap.call(this, elt);
-	  for (var name in elt._attrsByQName) {
-	    this[name] = elt._attrsByQName[name];
-	  }
+	  var self = this;
+	  elt._attrsByQName.forEach(function(attr, qname) {
+	    setNamedProperty(self, qname, attr);
+	  });
 	  for (var i = 0; i < elt._attrKeys.length; i++) {
 	    this[i] = elt._attrsByLName[elt._attrKeys[i]];
 	  }
@@ -4936,6 +4046,4504 @@ function requireElement () {
 	  };
 	}
 	return Element_1;
+}
+
+var style_parser = {};
+
+var hasRequiredStyle_parser;
+
+function requireStyle_parser () {
+	if (hasRequiredStyle_parser) return style_parser;
+	hasRequiredStyle_parser = 1;
+	/**
+	 * @license
+	 * Copyright Google LLC All Rights Reserved.
+	 *
+	 * Use of this source code is governed by an MIT-style license that can be
+	 * found in the LICENSE file at https://angular.io/license
+	 */
+
+	// The below is a compiled copy of https://github.com/angular/angular/blob/92e41e9cb417223d9888a4c23b4c0e73188f87d0/packages/compiler/src/render3/view/style_parser.ts
+
+	Object.defineProperty(style_parser, "__esModule", { value: true });
+	style_parser.hyphenate = style_parser.parse = void 0;
+	/**
+	 * Parses string representation of a style and converts it into object literal.
+	 *
+	 * @param value string representation of style as used in the `style` attribute in HTML.
+	 *   Example: `color: red; height: auto`.
+	 * @returns An array of style property name and value pairs, e.g. `['color', 'red', 'height',
+	 * 'auto']`
+	 */
+	function isCssWhitespace(c) {
+	  return c === 32 || c === 9 || c === 10 || c === 13 || c === 12;
+	}
+
+	function isHexDigit(c) {
+	  return (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
+	}
+
+	function parse(value) {
+	  // we use a string array here instead of a string map
+	  // because a string-map is not guaranteed to retain the
+	  // order of the entries whereas a string array can be
+	  // constructed in a [key, value, key, value] format.
+	  const styles = [];
+	  const len = value.length;
+	  let i = 0;
+	  let parenDepth = 0;
+	  let bracketDepth = 0;
+	  let braceDepth = 0;
+	  let quote = 0; /* Char.QuoteNone */
+	  // 0 = token boundary, 1/2/3 = matched u/ur/url, -1 = inside ident/#/@/\/non-ASCII
+	  let urlState = 0;
+	  let valueStart = 0;
+	  let propStart = 0;
+	  let currentProp = null;
+	  while (i < len) {
+	    const token = value.charCodeAt(i++);
+	    if (quote !== 0) {
+	      if (token === 92 /* Char.BackSlash */) {
+	        if (i < len) i++;
+	      } else if (token === quote) {
+	        quote = 0 /* Char.QuoteNone */;
+	        urlState = 0;
+	      }
+	      continue;
+	    }
+
+	    switch (token) {
+	      case 92 /* Char.BackSlash */:
+	        if (i < len) {
+	          const next = value.charCodeAt(i++);
+	          if (isHexDigit(next)) {
+	            let count = 1;
+	            while (count < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
+	              i++;
+	              count++;
+	            }
+	            if (i < len) {
+	              const ws = value.charCodeAt(i);
+	              if (ws === 13 && i + 1 < len && value.charCodeAt(i + 1) === 10) {
+	                i += 2;
+	              } else if (isCssWhitespace(ws)) {
+	                i++;
+	              }
+	            }
+	          }
+	        }
+	        urlState = -1;
+	        break;
+	      case 60 /* Char.LessThan */:
+	        if (
+	          i + 2 < len &&
+	          value.charCodeAt(i) === 33 &&
+	          value.charCodeAt(i + 1) === 45 &&
+	          value.charCodeAt(i + 2) === 45
+	        ) {
+	          i += 3;
+	        }
+	        urlState = 0;
+	        break;
+	      case 45 /* Char.Minus */:
+	        if (
+	          urlState === 0 &&
+	          i + 1 < len &&
+	          value.charCodeAt(i) === 45 &&
+	          value.charCodeAt(i + 1) === 62
+	        ) {
+	          i += 2;
+	          urlState = 0;
+	        } else {
+	          urlState = -1;
+	        }
+	        break;
+	      case 35 /* Char.Hash */:
+	      case 64 /* Char.At */:
+	        urlState = -1;
+	        break;
+	      case 47 /* Char.Slash */:
+	        if (i < len && value.charCodeAt(i) === 42 /* Char.Asterisk */) {
+	          const end = value.indexOf('*/', i + 1);
+	          i = end === -1 ? len : end + 2;
+	        }
+	        urlState = 0;
+	        break;
+	      case 40 /* Char.OpenParen */: {
+	        const isUrl = urlState === 3;
+	        urlState = 0;
+	        if (isUrl) {
+	          let j = i;
+	          while (j < len && isCssWhitespace(value.charCodeAt(j))) {
+	            j++;
+	          }
+	          const next = j < len ? value.charCodeAt(j) : 0;
+	          if (next !== 34 /* Char.QuoteDouble */ && next !== 39 /* Char.QuoteSingle */) {
+	            // Unquoted url(...) — scan until unescaped ')' without treating /* as a comment
+	            i = j;
+	            while (i < len) {
+	              const c = value.charCodeAt(i++);
+	              if (c === 92 /* Char.BackSlash */) {
+	                if (i < len) i++;
+	              } else if (c === 41 /* Char.CloseParen */) {
+	                break;
+	              }
+	            }
+	            break;
+	          }
+	        }
+	        parenDepth++;
+	        break;
+	      }
+	      case 41 /* Char.CloseParen */:
+	        if (parenDepth > 0) parenDepth--;
+	        urlState = 0;
+	        break;
+	      case 91 /* Char.OpenBracket */:
+	        bracketDepth++;
+	        urlState = 0;
+	        break;
+	      case 93 /* Char.CloseBracket */:
+	        if (bracketDepth > 0) bracketDepth--;
+	        urlState = 0;
+	        break;
+	      case 123 /* Char.OpenBrace */:
+	        braceDepth++;
+	        urlState = 0;
+	        break;
+	      case 125 /* Char.CloseBrace */:
+	        if (braceDepth > 0) braceDepth--;
+	        urlState = 0;
+	        break;
+	      case 39 /* Char.QuoteSingle */:
+	        quote = 39 /* Char.QuoteSingle */;
+	        urlState = 0;
+	        break;
+	      case 34 /* Char.QuoteDouble */:
+	        quote = 34 /* Char.QuoteDouble */;
+	        urlState = 0;
+	        break;
+	      case 58 /* Char.Colon */:
+	        if (
+	          !currentProp &&
+	          parenDepth === 0 &&
+	          bracketDepth === 0 &&
+	          braceDepth === 0
+	        ) {
+	          currentProp = hyphenate(value.substring(propStart, i - 1).trim());
+	          valueStart = i;
+	        }
+	        urlState = 0;
+	        break;
+	      case 59 /* Char.Semicolon */:
+	        if (
+	          currentProp &&
+	          valueStart > 0 &&
+	          parenDepth === 0 &&
+	          bracketDepth === 0 &&
+	          braceDepth === 0
+	        ) {
+	          const styleVal = value.substring(valueStart, i - 1).trim();
+	          styles.push(currentProp, styleVal);
+	          propStart = i;
+	          valueStart = 0;
+	          currentProp = null;
+	        }
+	        urlState = 0;
+	        break;
+	      default:
+	        if (
+	          (token >= 97 && token <= 122) ||
+	          (token >= 65 && token <= 90) ||
+	          (token >= 48 && token <= 57) ||
+	          token === 95 ||
+	          token >= 0x80
+	        ) {
+	          const lower = token | 32;
+	          if (urlState === 0 && lower === 117 /* u */) {
+	            urlState = 1;
+	          } else if (urlState === 1 && lower === 114 /* r */) {
+	            urlState = 2;
+	          } else if (urlState === 2 && lower === 108 /* l */) {
+	            urlState = 3;
+	          } else {
+	            urlState = -1;
+	          }
+	        } else {
+	          urlState = 0;
+	        }
+	        break;
+	    }
+	  }
+	  if (currentProp && valueStart) {
+	    const styleVal = value.slice(valueStart).trim();
+	    styles.push(currentProp, styleVal);
+	  }
+	  return styles;
+	}
+	style_parser.parse = parse;
+	function hyphenate(value) {
+	  return value
+	    .replace(/[a-z][A-Z]/g, (v) => {
+	      return v.charAt(0) + "-" + v.charAt(1);
+	    })
+	    .toLowerCase();
+	}
+	style_parser.hyphenate = hyphenate;
+	return style_parser;
+}
+
+var CSSStyleDeclaration_1;
+var hasRequiredCSSStyleDeclaration;
+
+function requireCSSStyleDeclaration () {
+	if (hasRequiredCSSStyleDeclaration) return CSSStyleDeclaration_1;
+	hasRequiredCSSStyleDeclaration = 1;
+
+	const { parse } = requireStyle_parser();
+
+	CSSStyleDeclaration_1 = function (elt) {
+	  const style = new CSSStyleDeclaration(elt);
+	  const handler = {
+	    get: function(target, property) {
+	      return property in target ? target[property] : target.getPropertyValue(dasherizeProperty(property));
+	    },
+	    has: function(target, key) {
+	      return true;
+	    },
+	    set: function(target, property, value) {
+	      if (property in target) {
+	        target[property] = value;
+	      } else {
+	        target.setProperty(dasherizeProperty(property), value ?? undefined);
+	      }
+
+	      return true;
+	    }
+	  };
+
+	  return new Proxy(style, handler);
+	};
+
+	function dasherizeProperty(property) {
+	  return property.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+	}
+
+
+	function CSSStyleDeclaration(elt) {
+	  this._element = elt;
+	}
+
+	const IMPORTANT_BANG = '!important';
+	const VALID_PROPERTY_NAME_RE =
+	  /^(?:--(?:[a-z0-9_-]|[\u00b7\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u037d\u037f-\u1fff\u200c-\u200d\u203f-\u2040\u2070-\u218f\u2c00-\u2fef\u3001-\ud7ff\uf900-\ufdcf\ufdf0-\ufffd]|[\ud800-\udbff][\udc00-\udfff])+|-?[a-z_][a-z0-9_-]*)$/;
+	const SIMPLE_VALUE_RE = /^[^;'"()[\]{}\\!]+$/;
+
+	// Unrolled sticky chunk matchers for fast O(n) scanning of unescaped runs
+	const CSS_DQUOTE_CHUNK_RE = /[^"\\\n\r\f]+/y;
+	const CSS_SQUOTE_CHUNK_RE = /[^'\\\n\r\f]+/y;
+	const CSS_URL_CHUNK_RE = /[^'"()\\ \t\n\r\f\x00-\x08\x0b\x0e-\x1f\x7f]+/y;
+
+	function isValidPropertyName(property) {
+	  return VALID_PROPERTY_NAME_RE.test(property);
+	}
+
+	function isCssWhitespace(c) {
+	  return c === 32 || c === 9 || c === 10 || c === 13 || c === 12;
+	}
+
+	function isHexDigit(c) {
+	  return (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
+	}
+
+	function isAsciiIdentChar(c) {
+	  return (
+	    (c >= 97 && c <= 122) ||
+	    (c >= 65 && c <= 90) ||
+	    (c >= 48 && c <= 57) ||
+	    c === 45 ||
+	    c === 95
+	  );
+	}
+
+	// CSS Syntax Level 3 non-ASCII ident code points (BMP range; supplementary planes handled via surrogate pairs)
+	function isNonAsciiIdentBmp(c) {
+	  return (
+	    c === 0x00b7 ||
+	    (c >= 0x00c0 && c <= 0x00d6) ||
+	    (c >= 0x00d8 && c <= 0x00f6) ||
+	    (c >= 0x00f8 && c <= 0x037d) ||
+	    (c >= 0x037f && c <= 0x1fff) ||
+	    c === 0x200c ||
+	    c === 0x200d ||
+	    c === 0x203f ||
+	    c === 0x2040 ||
+	    (c >= 0x2070 && c <= 0x218f) ||
+	    (c >= 0x2c00 && c <= 0x2fef) ||
+	    (c >= 0x3001 && c <= 0xd7ff) ||
+	    (c >= 0xf900 && c <= 0xfdcf) ||
+	    (c >= 0xfdf0 && c <= 0xfffd)
+	  );
+	}
+
+	function isAsciiIdentStart(c) {
+	  return (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c === 95;
+	}
+
+	function isNonAsciiIdentAt(value, i, len) {
+	  const c = value.charCodeAt(i);
+	  if (isNonAsciiIdentBmp(c)) {
+	    return true;
+	  }
+	  if (c >= 0xd800 && c <= 0xdbff && i + 1 < len) {
+	    const low = value.charCodeAt(i + 1);
+	    return low >= 0xdc00 && low <= 0xdfff;
+	  }
+	  return false;
+	}
+
+	function isValidEscapeAt(value, i, len) {
+	  if (i >= len || value.charCodeAt(i) !== 92 || i + 1 >= len) {
+	    return false;
+	  }
+	  const next = value.charCodeAt(i + 1);
+	  return next !== 10 && next !== 13 && next !== 12;
+	}
+
+	function startsIdentSequence(value, i, len) {
+	  if (i >= len) {
+	    return false;
+	  }
+	  const c = value.charCodeAt(i);
+	  if (c === 45) {
+	    if (i + 1 >= len) {
+	      return false;
+	    }
+	    const next = value.charCodeAt(i + 1);
+	    return (
+	      next === 45 ||
+	      isAsciiIdentStart(next) ||
+	      (next >= 0x80 && isNonAsciiIdentAt(value, i + 1, len)) ||
+	      isValidEscapeAt(value, i + 1, len)
+	    );
+	  }
+	  return (
+	    isAsciiIdentStart(c) ||
+	    (c >= 0x80 && isNonAsciiIdentAt(value, i, len)) ||
+	    isValidEscapeAt(value, i, len)
+	  );
+	}
+
+	function consumeIdentSequence(value, i, len) {
+	  while (i < len) {
+	    const c = value.charCodeAt(i);
+	    if (isAsciiIdentChar(c)) {
+	      i++;
+	    } else if (c === 92) {
+	      if (i + 1 >= len) {
+	        return -1;
+	      }
+	      const next = value.charCodeAt(i + 1);
+	      if (next === 10 || next === 13 || next === 12) {
+	        return -1;
+	      }
+	      i += 2;
+	      if (isHexDigit(next)) {
+	        i = consumeHexEscapeTail(value, i, len);
+	      }
+	    } else if (c >= 0x80) {
+	      if (isNonAsciiIdentBmp(c)) {
+	        i++;
+	      } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < len) {
+	        const low = value.charCodeAt(i + 1);
+	        if (low >= 0xdc00 && low <= 0xdfff) {
+	          i += 2;
+	        } else {
+	          break;
+	        }
+	      } else {
+	        break;
+	      }
+	    } else {
+	      break;
+	    }
+	  }
+	  return i;
+	}
+
+	function consumeHexEscapeTail(value, i, len) {
+	  // Assumes 1 hex digit was already consumed at i - 1; consume up to 5 more + optional whitespace
+	  let count = 1;
+	  while (count < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
+	    i++;
+	    count++;
+	  }
+	  if (i < len) {
+	    const ws = value.charCodeAt(i);
+	    if (ws === 13 && i + 1 < len && value.charCodeAt(i + 1) === 10) {
+	      i += 2;
+	    } else if (isCssWhitespace(ws)) {
+	      i++;
+	    }
+	  }
+	  return i;
+	}
+
+	function scanCssString(value, i, len, quoteChar) {
+	  const chunkRe = quoteChar === 34 ? CSS_DQUOTE_CHUNK_RE : CSS_SQUOTE_CHUNK_RE;
+	  i++; // skip opening quote
+	  while (i < len) {
+	    chunkRe.lastIndex = i;
+	    if (chunkRe.test(value)) {
+	      i = chunkRe.lastIndex;
+	    }
+	    if (i >= len) {
+	      return -1;
+	    }
+	    const c = value.charCodeAt(i);
+	    if (c === quoteChar) {
+	      return i + 1;
+	    }
+	    if (c === 92) {
+	      i++;
+	      if (i >= len) {
+	        return -1;
+	      }
+	      const next = value.charCodeAt(i);
+	      if (next === 13 && i + 1 < len && value.charCodeAt(i + 1) === 10) {
+	        i += 2;
+	      } else if (isHexDigit(next)) {
+	        i = consumeHexEscapeTail(value, i + 1, len);
+	      } else {
+	        i++;
+	      }
+	    } else {
+	      // Unescaped newline (\n, \r, \f) -> <bad-string-token>
+	      return -1;
+	    }
+	  }
+	  return -1;
+	}
+
+	function scanUnquotedUrl(value, i, len) {
+	  i++; // skip '('
+	  while (i < len && isCssWhitespace(value.charCodeAt(i))) {
+	    i++;
+	  }
+	  if (i < len && value.charCodeAt(i) === 41) {
+	    return i + 1;
+	  }
+	  while (i < len) {
+	    CSS_URL_CHUNK_RE.lastIndex = i;
+	    if (CSS_URL_CHUNK_RE.test(value)) {
+	      i = CSS_URL_CHUNK_RE.lastIndex;
+	    }
+	    if (i >= len) {
+	      return -1;
+	    }
+	    const c = value.charCodeAt(i);
+	    if (c === 92) {
+	      i++;
+	      if (i >= len) {
+	        return -1;
+	      }
+	      const next = value.charCodeAt(i);
+	      if (next === 10 || next === 13 || next === 12) {
+	        return -1;
+	      }
+	      if (isHexDigit(next)) {
+	        i = consumeHexEscapeTail(value, i + 1, len);
+	      } else {
+	        i++;
+	      }
+	    } else {
+	      break;
+	    }
+	  }
+	  while (i < len && isCssWhitespace(value.charCodeAt(i))) {
+	    i++;
+	  }
+	  if (i < len && value.charCodeAt(i) === 41) {
+	    return i + 1;
+	  }
+	  return -1;
+	}
+
+	function isImportantIdent(value, start, end) {
+	  if (end - start !== 9) {
+	    return false;
+	  }
+	  return (
+	    (value.charCodeAt(start) | 32) === 105 && // i
+	    (value.charCodeAt(start + 1) | 32) === 109 && // m
+	    (value.charCodeAt(start + 2) | 32) === 112 && // p
+	    (value.charCodeAt(start + 3) | 32) === 111 && // o
+	    (value.charCodeAt(start + 4) | 32) === 114 && // r
+	    (value.charCodeAt(start + 5) | 32) === 116 && // t
+	    (value.charCodeAt(start + 6) | 32) === 97 && // a
+	    (value.charCodeAt(start + 7) | 32) === 110 && // n
+	    (value.charCodeAt(start + 8) | 32) === 116 // t
+	  );
+	}
+
+	/**
+	 * Validates that a CSS property value represents a single declaration value
+	 * without top-level semicolons, unbalanced delimiters/quotes/comments,
+	 * malformed tokens, or trailing `!important` priority.
+	 */
+	function isValidStyleValue(value) {
+	  if (SIMPLE_VALUE_RE.test(value) && value.indexOf('/*') === -1) {
+	    return true;
+	  }
+
+	  const len = value.length;
+	  let stack = null;
+	  // 0 = normal, 1 = last top-level token was '!', 2 = trailing '!important' (or escaped)
+	  let importantState = 0;
+	  // Tracks whether the immediately preceding token was a U+0000, lone surrogate, or
+	  // non-ASCII non-ident delimiter that some engines (or HTML/CSS preprocessing) treat
+	  // as an ident code point, creating a url(...) tokenization differential.
+	  let prevAmbiguousUrlPrefix = false;
+	  let i = 0;
+
+	  while (i < len) {
+	    const ch = value.charCodeAt(i);
+
+	    // Whitespace (ignored for !important tracking)
+	    if (isCssWhitespace(ch)) {
+	      prevAmbiguousUrlPrefix = false;
+	      i++;
+	      while (i < len && isCssWhitespace(value.charCodeAt(i))) {
+	        i++;
+	      }
+	      continue;
+	    }
+
+	    // CSS comment: /* ... */ (unclosed /* is invalid)
+	    if (ch === 47 && i + 1 < len && value.charCodeAt(i + 1) === 42) {
+	      const end = value.indexOf('*/', i + 2);
+	      if (end === -1) {
+	        return false;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i = end + 2;
+	      continue;
+	    }
+
+	    // String token: "..." or '...' (unclosed or unescaped newline is invalid)
+	    if (ch === 34 || ch === 39) {
+	      const end = scanCssString(value, i, len, ch);
+	      if (end === -1) {
+	        return false;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      if (!stack || stack.length === 0) {
+	        importantState = 0;
+	      }
+	      i = end;
+	      continue;
+	    }
+
+	    // Top-level semicolon is invalid in a single-property value
+	    if (ch === 59 && (!stack || stack.length === 0)) {
+	      return false;
+	    }
+
+	    // Brackets: (), [], {}
+	    if (ch === 40 || ch === 91 || ch === 123) {
+	      const close = ch === 40 ? 41 : ch === 91 ? 93 : 125;
+	      if (!stack) {
+	        stack = [close];
+	        importantState = 0;
+	      } else {
+	        if (stack.length === 0) {
+	          importantState = 0;
+	        }
+	        stack.push(close);
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i++;
+	      continue;
+	    }
+	    if (ch === 41 || ch === 93 || ch === 125) {
+	      if (!stack || stack.length === 0 || stack.pop() !== ch) {
+	        return false;
+	      }
+	      if (stack.length === 0) {
+	        importantState = 0;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i++;
+	      continue;
+	    }
+
+	    // <CDO-token> `<!--` and <CDC-token> `-->` (must be consumed before ident matching)
+	    if (
+	      ch === 60 &&
+	      i + 3 < len &&
+	      value.charCodeAt(i + 1) === 33 &&
+	      value.charCodeAt(i + 2) === 45 &&
+	      value.charCodeAt(i + 3) === 45
+	    ) {
+	      if (!stack || stack.length === 0) {
+	        importantState = 0;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i += 4;
+	      continue;
+	    }
+	    if (
+	      ch === 45 &&
+	      i + 2 < len &&
+	      value.charCodeAt(i + 1) === 45 &&
+	      value.charCodeAt(i + 2) === 62
+	    ) {
+	      if (!stack || stack.length === 0) {
+	        importantState = 0;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i += 3;
+	      continue;
+	    }
+
+	    // <hash-token> `#<ident>` (CSS Syntax Level 3 §4.3.1)
+	    if (ch === 35 && i + 1 < len) {
+	      const next = value.charCodeAt(i + 1);
+	      if (
+	        isAsciiIdentChar(next) ||
+	        (next >= 0x80 && isNonAsciiIdentAt(value, i + 1, len)) ||
+	        isValidEscapeAt(value, i + 1, len)
+	      ) {
+	        const end = consumeIdentSequence(value, i + 1, len);
+	        if (end === -1) {
+	          return false;
+	        }
+	        if (!stack || stack.length === 0) {
+	          importantState = 0;
+	        }
+	        prevAmbiguousUrlPrefix = false;
+	        i = end;
+	        continue;
+	      }
+	    }
+
+	    // <at-keyword-token> `@<ident>` (CSS Syntax Level 3 §4.3.1 & §4.3.10)
+	    if (ch === 64 && startsIdentSequence(value, i + 1, len)) {
+	      const end = consumeIdentSequence(value, i + 1, len);
+	      if (end === -1) {
+	        return false;
+	      }
+	      if (!stack || stack.length === 0) {
+	        importantState = 0;
+	      }
+	      prevAmbiguousUrlPrefix = false;
+	      i = end;
+	      continue;
+	    }
+
+	    // Ident / number / dimension / escape sequence
+	    let isIdentStart = false;
+	    if (isAsciiIdentChar(ch) || ch === 92) {
+	      isIdentStart = true;
+	    } else if (ch >= 0x80) {
+	      isIdentStart = isNonAsciiIdentAt(value, i, len);
+	    }
+
+	    if (isIdentStart) {
+	      const start = i;
+	      let hasEscape = false;
+	      while (i < len) {
+	        const c = value.charCodeAt(i);
+	        if (isAsciiIdentChar(c)) {
+	          i++;
+	        } else if (c === 92) {
+	          if (i + 1 >= len) {
+	            return false;
+	          }
+	          const next = value.charCodeAt(i + 1);
+	          if (next === 10 || next === 13 || next === 12) {
+	            return false;
+	          }
+	          hasEscape = true;
+	          i += 2;
+	          if (isHexDigit(next)) {
+	            i = consumeHexEscapeTail(value, i, len);
+	          }
+	        } else if (c >= 0x80) {
+	          if (isNonAsciiIdentBmp(c)) {
+	            i++;
+	          } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < len) {
+	            const low = value.charCodeAt(i + 1);
+	            if (low >= 0xdc00 && low <= 0xdfff) {
+	              i += 2;
+	            } else {
+	              break;
+	            }
+	          } else {
+	            break;
+	          }
+	        } else {
+	          break;
+	        }
+	      }
+
+	      if (i < len && value.charCodeAt(i) === 40) {
+	        // Reject escaped function names (e.g. `\75 rl(...)`) that could disguise a <url-token>
+	        if (hasEscape) {
+	          return false;
+	        }
+	        if (
+	          i - start === 3 &&
+	          (value.charCodeAt(start) | 32) === 117 &&
+	          (value.charCodeAt(start + 1) | 32) === 114 &&
+	          (value.charCodeAt(start + 2) | 32) === 108
+	        ) {
+	          if (prevAmbiguousUrlPrefix) {
+	            return false;
+	          }
+	          prevAmbiguousUrlPrefix = false;
+	          let j = i + 1;
+	          while (j < len && isCssWhitespace(value.charCodeAt(j))) {
+	            j++;
+	          }
+	          const next = j < len ? value.charCodeAt(j) : 0;
+	          if (next === 34 || next === 39) {
+	            if (!stack) {
+	              stack = [41];
+	              importantState = 0;
+	            } else {
+	              if (stack.length === 0) {
+	                importantState = 0;
+	              }
+	              stack.push(41);
+	            }
+	            i = j;
+	            continue;
+	          }
+	          const urlEnd = scanUnquotedUrl(value, i, len);
+	          if (urlEnd === -1) {
+	            return false;
+	          }
+	          if (!stack || stack.length === 0) {
+	            importantState = 0;
+	          }
+	          i = urlEnd;
+	          continue;
+	        }
+	      }
+
+	      prevAmbiguousUrlPrefix = false;
+	      if (!stack || stack.length === 0) {
+	        if (importantState === 1 && (hasEscape || isImportantIdent(value, start, i))) {
+	          importantState = 2;
+	        } else {
+	          importantState = 0;
+	        }
+	      }
+	      continue;
+	    }
+
+	    // Other punctuation / delimiters
+	    prevAmbiguousUrlPrefix = ch === 0 || ch >= 0x80;
+	    if (!stack || stack.length === 0) {
+	      importantState = ch === 33 ? 1 : 0;
+	    }
+	    i++;
+	  }
+
+	  if (stack && stack.length !== 0) {
+	    return false;
+	  }
+
+	  // Reject trailing `!important` (including escaped forms like `!\69 mportant`)
+	  if (importantState === 2) {
+	    return false;
+	  }
+
+	  return true;
+	}
+
+	// Utility function for parsing style declarations
+	// Pass in a string like "margin-left: 5px; border-style: solid"
+	// and this function returns an object like
+	// {"margin-left":"5px", "border-style":"solid"}
+	function parseStyles(value) {
+	  const result = {
+	    property: Object.create(null),
+	    priority: Object.create(null),
+	  };
+
+	  if (!value) {
+	    return result;
+	  }
+
+	  const styleValues = parse(value);
+	  if (styleValues.length < 2) {
+	    return result;
+	  }
+
+	  for (let i = 0; i < styleValues.length; i += 2) {
+	    const name = styleValues[i];
+	    let value = styleValues[i+1];
+
+	    if (value.endsWith(IMPORTANT_BANG)) {
+	      let backslashes = 0;
+	      let idx = value.length - IMPORTANT_BANG.length - 1;
+	      while (idx >= 0 && value.charCodeAt(idx) === 92) {
+	        backslashes++;
+	        idx--;
+	      }
+	      if ((backslashes & 1) === 0) {
+	        result.priority[name] = 'important';
+	        value = value.slice(0, -IMPORTANT_BANG.length).trim();
+	      }
+	    }
+
+	    result.property[name] = value;
+	  }
+
+	  return result;
+	}
+
+	var NO_CHANGE = {}; // Private marker object
+
+	CSSStyleDeclaration.prototype = Object.create(Object.prototype, {
+
+	  // Return the parsed form of the element's style attribute.
+	  // If the element's style attribute has never been parsed
+	  // or if it has changed since the last parse, then reparse it
+	  // Note that the styles don't get parsed until they're actually needed
+	  _parsed: { get: function() {
+	    if (!this._parsedStyles || this.cssText !== this._lastParsedText) {
+	      var text = this.cssText;
+	      this._parsedStyles = parseStyles(text);
+	      this._lastParsedText = text;
+	      delete this._names;
+	    }
+	    return this._parsedStyles;
+	  }},
+
+	  // Call this method any time the parsed representation of the
+	  // style changes.  It converts the style properties to a string and
+	  // sets cssText and the element's style attribute
+	  _serialize: { value: function() {
+	    var styles = this._parsed;
+	    var s = "";
+
+	    for(var name in styles.property) {
+	      if (s) s += " ";
+	      s += name + ": " + styles.property[name];
+	      if (styles.priority[name]) {
+	        s += " !" + styles.priority[name];
+	      }
+	      s += ";";
+	    }
+
+	    this.cssText = s;      // also sets the style attribute
+	    this._lastParsedText = s;  // so we don't reparse
+	    delete this._names;
+	  }},
+
+	  cssText: {
+	    get: function() {
+	      // XXX: this is a CSSStyleDeclaration for an element.
+	      // A different impl might be necessary for a set of styles
+	      // associated returned by getComputedStyle(), e.g.
+	      return this._element.getAttribute("style");
+	    },
+	    set: function(value) {
+	      // XXX: I should parse and serialize the value to
+	      // normalize it and remove errors. FF and chrome do that.
+	      this._element.setAttribute("style", value);
+	    }
+	  },
+
+	  length: { get: function() {
+	    if (!this._names)
+	      this._names = Object.getOwnPropertyNames(this._parsed.property);
+	    return this._names.length;
+	  }},
+
+	  item: { value: function(n) {
+	    if (!this._names)
+	      this._names = Object.getOwnPropertyNames(this._parsed.property);
+	    return this._names[n];
+	  }},
+
+	  getPropertyValue: { value: function(property) {
+	    property = property.toLowerCase();
+	    return this._parsed.property[property] || "";
+	  }},
+
+	  getPropertyPriority: { value: function(property) {
+	    property = property.toLowerCase();
+	    return this._parsed.priority[property] || "";
+	  }},
+
+	  setProperty: { value: function(property, value, priority) {
+	    property = property.toLowerCase();
+	    if (value === null || value === undefined) {
+	      value = "";
+	    }
+	    if (priority === null || priority === undefined) {
+	      priority = "";
+	    }
+
+	    // String coercion
+	    if (value !== NO_CHANGE) {
+	      value = ("" + value).trim();
+	      if (value === "") {
+	        this.removeProperty(property);
+	        return;
+	      }
+	    }
+
+	    if (priority !== "" && priority !== NO_CHANGE &&
+	        !/^important$/i.test(priority)) {
+	      return;
+	    }
+
+	    if (value === NO_CHANGE) {
+	      var styles = this._parsed;
+	      if (!styles.property[property]) {
+	        return; // Not a valid property name.
+	      }
+	      if (priority !== "") {
+	        styles.priority[property] = "important";
+	      } else {
+	        delete styles.priority[property];
+	      }
+	    } else {
+	      // Validate that `property` and `value` represent a single CSS declaration
+	      // without top-level semicolons, unbalanced delimiters/quotes/comments, or
+	      // trailing `!important` priority.
+	      if (!isValidPropertyName(property) || !isValidStyleValue(value)) {
+	        return;
+	      }
+
+	      var styles = this._parsed;
+	      styles.property[property] = value;
+	      if (priority !== NO_CHANGE) {
+	        if (priority !== "") {
+	          styles.priority[property] = "important";
+	        } else if (styles.priority[property]) {
+	          delete styles.priority[property];
+	        }
+	      }
+	    }
+
+	    // Serialize and update cssText and element.style!
+	    this._serialize();
+	  }},
+
+	  setPropertyValue: { value: function(property, value) {
+	    return this.setProperty(property, value, NO_CHANGE);
+	  }},
+
+	  setPropertyPriority: { value: function(property, priority) {
+	    return this.setProperty(property, NO_CHANGE, priority);
+	  }},
+
+	  removeProperty: { value: function(property) {
+	    property = property.toLowerCase();
+	    var styles = this._parsed;
+	    if (property in styles.property) {
+	      delete styles.property[property];
+	      delete styles.priority[property];
+
+	      // Serialize and update cssText and element.style!
+	      this._serialize();
+	    }
+	  }},
+	});
+	return CSSStyleDeclaration_1;
+}
+
+var URL_1;
+var hasRequiredURL;
+
+function requireURL () {
+	if (hasRequiredURL) return URL_1;
+	hasRequiredURL = 1;
+	URL_1 = URL;
+
+	function URL(url) {
+	  if (!url) return Object.create(URL.prototype);
+	  // Can't use String.trim() since it defines whitespace differently than HTML
+	  this.url = url.replace(/^[ \t\n\r\f]+|[ \t\n\r\f]+$/g, "");
+
+	  // See http://tools.ietf.org/html/rfc3986#appendix-B
+	  // and https://url.spec.whatwg.org/#parsing
+	  var match = URL.pattern.exec(this.url);
+	  if (match) {
+	    if (match[2]) this.scheme = match[2];
+	    if (match[4]) {
+	      // parse username/password
+	      var userinfo = match[4].match(URL.userinfoPattern);
+	      if (userinfo) {
+	        this.username = userinfo[1];
+	        this.password = userinfo[3];
+	        match[4] = match[4].substring(userinfo[0].length);
+	      }
+	      if (match[4].match(URL.portPattern)) {
+	        var pos = match[4].lastIndexOf(':');
+	        this.host = match[4].substring(0, pos);
+	        this.port = match[4].substring(pos+1);
+	      }
+	      else {
+	        this.host = match[4];
+	      }
+	    }
+	    if (match[5]) this.path = match[5];
+	    if (match[6]) this.query = match[7];
+	    if (match[8]) this.fragment = match[9];
+	  }
+	}
+
+	URL.pattern = /^(([^:\/?#]+):)?(\/\/([^\/?#]*))?([^?#]*)(\?([^#]*))?(#(.*))?$/;
+	URL.userinfoPattern = /^([^@:]*)(:([^@]*))?@/;
+	URL.portPattern = /:\d+$/;
+	URL.authorityPattern = /^[^:\/?#]+:\/\//;
+	URL.hierarchyPattern = /^[^:\/?#]+:\//;
+
+	// Return a percentEncoded version of s.
+	// S should be a single-character string
+	// XXX: needs to do utf-8 encoding?
+	URL.percentEncode = function percentEncode(s) {
+	  var c = s.charCodeAt(0);
+	  if (c < 256) return "%" + c.toString(16);
+	  else throw Error("can't percent-encode codepoints > 255 yet");
+	};
+
+	URL.prototype = {
+	  constructor: URL,
+
+	  // XXX: not sure if this is the precise definition of absolute
+	  isAbsolute: function() { return !!this.scheme; },
+	  isAuthorityBased: function() {
+	    return URL.authorityPattern.test(this.url);
+	  },
+	  isHierarchical: function() {
+	    return URL.hierarchyPattern.test(this.url);
+	  },
+
+	  toString: function() {
+	    var s = "";
+	    if (this.scheme !== undefined) s += this.scheme + ":";
+	    if (this.isAbsolute()) {
+	      s += '//';
+	      if (this.username || this.password) {
+	        s += this.username || '';
+	        if (this.password) {
+	          s += ':' + this.password;
+	        }
+	        s += '@';
+	      }
+	      if (this.host) {
+	        s += this.host;
+	      }
+	    }
+	    if (this.port !== undefined) s += ":" + this.port;
+	    if (this.path !== undefined) s += this.path;
+	    if (this.query !== undefined) s += "?" + this.query;
+	    if (this.fragment !== undefined) s += "#" + this.fragment;
+	    return s;
+	  },
+
+	  // See: http://tools.ietf.org/html/rfc3986#section-5.2
+	  // and https://url.spec.whatwg.org/#constructors
+	  resolve: function(relative) {
+	    var base = this;           // The base url we're resolving against
+	    var r = new URL(relative); // The relative reference url to resolve
+	    var t = new URL();         // The absolute target url we will return
+
+	    if (r.scheme !== undefined) {
+	      t.scheme = r.scheme;
+	      t.username = r.username;
+	      t.password = r.password;
+	      t.host = r.host;
+	      t.port = r.port;
+	      t.path = remove_dot_segments(r.path);
+	      t.query = r.query;
+	    }
+	    else {
+	      t.scheme = base.scheme;
+	      if (r.host !== undefined) {
+	        t.username = r.username;
+	        t.password = r.password;
+	        t.host = r.host;
+	        t.port = r.port;
+	        t.path = remove_dot_segments(r.path);
+	        t.query = r.query;
+	      }
+	      else {
+	        t.username = base.username;
+	        t.password = base.password;
+	        t.host = base.host;
+	        t.port = base.port;
+	        if (!r.path) { // undefined or empty
+	          t.path = base.path;
+	          if (r.query !== undefined)
+	            t.query = r.query;
+	          else
+	            t.query = base.query;
+	        }
+	        else {
+	          if (r.path.charAt(0) === "/") {
+	            t.path = remove_dot_segments(r.path);
+	          }
+	          else {
+	            t.path = merge(base.path, r.path);
+	            t.path = remove_dot_segments(t.path);
+	          }
+	          t.query = r.query;
+	        }
+	      }
+	    }
+	    t.fragment = r.fragment;
+
+	    return t.toString();
+
+
+	    function merge(basepath, refpath) {
+	      if (base.host !== undefined && !base.path)
+	        return "/" + refpath;
+
+	      var lastslash = basepath.lastIndexOf("/");
+	      if (lastslash === -1)
+	        return refpath;
+	      else
+	        return basepath.substring(0, lastslash+1) + refpath;
+	    }
+
+	    function remove_dot_segments(path) {
+	      if (!path) return path; // For "" or undefined
+
+	      var output = "";
+	      while(path.length > 0) {
+	        if (path === "." || path === "..") {
+	          path = "";
+	          break;
+	        }
+
+	        var twochars = path.substring(0,2);
+	        var threechars = path.substring(0,3);
+	        var fourchars = path.substring(0,4);
+	        if (threechars === "../") {
+	          path = path.substring(3);
+	        }
+	        else if (twochars === "./") {
+	          path = path.substring(2);
+	        }
+	        else if (threechars === "/./") {
+	          path = "/" + path.substring(3);
+	        }
+	        else if (twochars === "/." && path.length === 2) {
+	          path = "/";
+	        }
+	        else if (fourchars === "/../" ||
+	             (threechars === "/.." && path.length === 3)) {
+	          path = "/" + path.substring(4);
+
+	          output = output.replace(/\/?[^\/]*$/, "");
+	        }
+	        else {
+	          var segment = path.match(/(\/?([^\/]*))/)[0];
+	          output += segment;
+	          path = path.substring(segment.length);
+	        }
+	      }
+
+	      return output;
+	    }
+	  },
+	};
+	return URL_1;
+}
+
+var URLUtils_1;
+var hasRequiredURLUtils;
+
+function requireURLUtils () {
+	if (hasRequiredURLUtils) return URLUtils_1;
+	hasRequiredURLUtils = 1;
+	var URL = requireURL();
+
+	URLUtils_1 = URLUtils;
+
+	// Allow the `x == null` pattern.  This is eslint's "null: 'ignore'" option,
+	// but jshint doesn't support this.
+	/* jshint eqeqeq: false */
+
+	// This is an abstract superclass for Location, HTMLAnchorElement and
+	// other types that have the standard complement of "URL decomposition
+	// IDL attributes".  This is now standardized as URLUtils, see:
+	// https://url.spec.whatwg.org/#urlutils
+	// Subclasses must define a getter/setter on href.
+	// The getter and setter methods parse and rebuild the URL on each
+	// invocation; there is no attempt to cache the value and be more efficient
+	function URLUtils() {}
+	URLUtils.prototype = Object.create(Object.prototype, {
+
+	  _url: { get: function() {
+	    // XXX: this should do the "Reinitialize url" steps, and "null" should
+	    // be a valid return value.
+	    return new URL(this.href);
+	  } },
+
+	  protocol: {
+	    get: function() {
+	      var url = this._url;
+	      if (url && url.scheme) return url.scheme + ":";
+	      else return ":";
+	    },
+	    set: function(v) {
+	      var output = this.href;
+	      var url = new URL(output);
+	      if (url.isAbsolute()) {
+	        v = v.replace(/:+$/, "");
+	        v = v.replace(/[^-+\.a-zA-Z0-9]/g, URL.percentEncode);
+	        if (v.length > 0) {
+	          url.scheme = v;
+	          output = url.toString();
+	        }
+	      }
+	      this.href = output;
+	    },
+	  },
+
+	  host: {
+	    get: function() {
+	      var url = this._url;
+	      if (url.isAbsolute() && url.isAuthorityBased())
+	        return url.host + (url.port ? (":" + url.port) : "");
+	      else
+	        return "";
+	    },
+	    set: function(v) {
+	      var output = this.href;
+	      var url = new URL(output);
+	      if (url.isAbsolute() && url.isAuthorityBased()) {
+	        v = v.replace(/[^-+\._~!$&'()*,;:=a-zA-Z0-9]/g, URL.percentEncode);
+	        if (v.length > 0) {
+	          url.host = v;
+	          delete url.port;
+	          output = url.toString();
+	        }
+	      }
+	      this.href = output;
+	    },
+	  },
+
+	  hostname: {
+	    get: function() {
+	      var url = this._url;
+	      if (url.isAbsolute() && url.isAuthorityBased())
+	        return url.host;
+	      else
+	        return "";
+	    },
+	    set: function(v) {
+	      var output = this.href;
+	      var url = new URL(output);
+	      if (url.isAbsolute() && url.isAuthorityBased()) {
+	        v = v.replace(/^\/+/, "");
+	        v = v.replace(/[^-+\._~!$&'()*,;:=a-zA-Z0-9]/g, URL.percentEncode);
+	        if (v.length > 0) {
+	          url.host = v;
+	          output = url.toString();
+	        }
+	      }
+	      this.href = output;
+	    },
+	  },
+
+	  port: {
+	    get: function() {
+	      var url = this._url;
+	      if (url.isAbsolute() && url.isAuthorityBased() && url.port!==undefined)
+	        return url.port;
+	      else
+	        return "";
+	    },
+	    set: function(v) {
+	      var output = this.href;
+	      var url = new URL(output);
+	      if (url.isAbsolute() && url.isAuthorityBased()) {
+	        v = '' + v;
+	        v = v.replace(/[^0-9].*$/, "");
+	        v = v.replace(/^0+/, "");
+	        if (v.length === 0) v = "0";
+	        if (parseInt(v, 10) <= 65535) {
+	          url.port = v;
+	          output = url.toString();
+	        }
+	      }
+	      this.href = output;
+	    },
+	  },
+
+	  pathname: {
+	    get: function() {
+	      var url = this._url;
+	      if (url.isAbsolute() && url.isHierarchical())
+	        return url.path;
+	      else
+	        return "";
+	    },
+	    set: function(v) {
+	      var output = this.href;
+	      var url = new URL(output);
+	      if (url.isAbsolute() && url.isHierarchical()) {
+	        if (v.charAt(0) !== "/")
+	          v = "/" + v;
+	        v = v.replace(/[^-+\._~!$&'()*,;:=@\/a-zA-Z0-9]/g, URL.percentEncode);
+	        url.path = v;
+	        output = url.toString();
+	      }
+	      this.href = output;
+	    },
+	  },
+
+	  search: {
+	    get: function() {
+	      var url = this._url;
+	      if (url.isAbsolute() && url.isHierarchical() && url.query!==undefined)
+	        return "?" + url.query;
+	      else
+	        return "";
+	    },
+	    set: function(v) {
+	      var output = this.href;
+	      var url = new URL(output);
+	      if (url.isAbsolute() && url.isHierarchical()) {
+	        if (v.charAt(0) === "?") v = v.substring(1);
+	        v = v.replace(/[^-+\._~!$&'()*,;:=@\/?a-zA-Z0-9]/g, URL.percentEncode);
+	        url.query = v;
+	        output = url.toString();
+	      }
+	      this.href = output;
+	    },
+	  },
+
+	  hash: {
+	    get: function() {
+	      var url = this._url;
+	      if (url == null || url.fragment == null || url.fragment === '') {
+	        return "";
+	      } else {
+	        return "#" + url.fragment;
+	      }
+	    },
+	    set: function(v) {
+	      var output = this.href;
+	      var url = new URL(output);
+
+	      if (v.charAt(0) === "#") v = v.substring(1);
+	      v = v.replace(/[^-+\._~!$&'()*,;:=@\/?a-zA-Z0-9]/g, URL.percentEncode);
+	      url.fragment = v;
+	      output = url.toString();
+
+	      this.href = output;
+	    },
+	  },
+
+	  username: {
+	    get: function() {
+	      var url = this._url;
+	      return url.username || '';
+	    },
+	    set: function(v) {
+	      var output = this.href;
+	      var url = new URL(output);
+	      if (url.isAbsolute()) {
+	        v = v.replace(/[\x00-\x1F\x7F-\uFFFF "#<>?`\/@\\:]/g, URL.percentEncode);
+	        url.username = v;
+	        output = url.toString();
+	      }
+	      this.href = output;
+	    },
+	  },
+
+	  password: {
+	    get: function() {
+	      var url = this._url;
+	      return url.password || '';
+	    },
+	    set: function(v) {
+	      var output = this.href;
+	      var url = new URL(output);
+	      if (url.isAbsolute()) {
+	        if (v==='') {
+	          url.password = null;
+	        } else {
+	          v = v.replace(/[\x00-\x1F\x7F-\uFFFF "#<>?`\/@\\]/g, URL.percentEncode);
+	          url.password = v;
+	        }
+	        output = url.toString();
+	      }
+	      this.href = output;
+	    },
+	  },
+
+	  origin: { get: function() {
+	    var url = this._url;
+	    if (url == null) { return ''; }
+	    var originForPort = function(defaultPort) {
+	      var origin = [url.scheme, url.host, +url.port || defaultPort];
+	      // XXX should be "unicode serialization"
+	      return origin[0] + '://' + origin[1] +
+	        (origin[2] === defaultPort ? '' : (':' + origin[2]));
+	    };
+	    switch (url.scheme) {
+	    case 'ftp':
+	      return originForPort(21);
+	    case 'gopher':
+	      return originForPort(70);
+	    case 'http':
+	    case 'ws':
+	      return originForPort(80);
+	    case 'https':
+	    case 'wss':
+	      return originForPort(443);
+	    default:
+	      // this is what chrome does
+	      return url.scheme + '://';
+	    }
+	  } },
+
+	  /*
+	  searchParams: {
+	    get: function() {
+	      var url = this._url;
+	      // XXX
+	    },
+	    set: function(v) {
+	      var output = this.href;
+	      var url = new URL(output);
+	      // XXX
+	      this.href = output;
+	    },
+	  },
+	  */
+	});
+
+	URLUtils._inherit = function(proto) {
+	  // copy getters/setters from URLUtils to o.
+	  Object.getOwnPropertyNames(URLUtils.prototype).forEach(function(p) {
+	    if (p==='constructor' || p==='href') { return; }
+	    var desc = Object.getOwnPropertyDescriptor(URLUtils.prototype, p);
+	    Object.defineProperty(proto, p, desc);
+	  });
+	};
+	return URLUtils_1;
+}
+
+var defineElement;
+var hasRequiredDefineElement;
+
+function requireDefineElement () {
+	if (hasRequiredDefineElement) return defineElement;
+	hasRequiredDefineElement = 1;
+
+	var attributes = requireAttributes();
+	var isApiWritable = requireConfig().isApiWritable;
+
+	defineElement = function(spec, defaultConstructor, tagList, tagNameToImpl) {
+	  var c = spec.ctor;
+	  if (c) {
+	    var props = spec.props || {};
+
+	    if (spec.attributes) {
+	      for (var n in spec.attributes) {
+	        var attr = spec.attributes[n];
+	        if (typeof attr !== 'object' || Array.isArray(attr)) attr = {type: attr};
+	        if (!attr.name) attr.name = n.toLowerCase();
+	        props[n] = attributes.property(attr);
+	      }
+	    }
+
+	    props.constructor = { value : c, writable: isApiWritable };
+	    c.prototype = Object.create((spec.superclass || defaultConstructor).prototype, props);
+	    if (spec.events) {
+	      addEventHandlers(c, spec.events);
+	    }
+	    tagList[spec.name] = c;
+	  }
+	  else {
+	    c = defaultConstructor;
+	  }
+
+	  (spec.tags || spec.tag && [spec.tag] || []).forEach(function(tag) {
+	    tagNameToImpl[tag] = c;
+	  });
+
+	  return c;
+	};
+
+	function EventHandlerBuilder(body, document, form, element) {
+	  this.body = body;
+	  this.document = document;
+	  this.form = form;
+	  this.element = element;
+	}
+
+	EventHandlerBuilder.prototype.build = function () {
+	  return () => {};
+	};
+
+	function EventHandlerChangeHandler(elt, name, oldval, newval) {
+	  var doc = elt.ownerDocument || Object.create(null);
+	  var form = elt.form || Object.create(null);
+	  elt[name] = new EventHandlerBuilder(newval, doc, form, elt).build();
+	}
+
+	function addEventHandlers(c, eventHandlerTypes) {
+	  var p = c.prototype;
+	  eventHandlerTypes.forEach(function(type) {
+	    // Define the event handler registration IDL attribute for this type
+	    Object.defineProperty(p, "on" + type, {
+	      get: function() {
+	        return this._getEventHandler(type);
+	      },
+	      set: function(v) {
+	        this._setEventHandler(type, v);
+	      },
+	    });
+
+	    // Define special behavior for the content attribute as well
+	    attributes.registerChangeHandler(c, "on" + type, EventHandlerChangeHandler);
+	  });
+	}
+	return defineElement;
+}
+
+var hasRequiredHtmlelts;
+
+function requireHtmlelts () {
+	if (hasRequiredHtmlelts) return htmlelts;
+	hasRequiredHtmlelts = 1;
+	var Node = requireNode();
+	var Element = requireElement();
+	var CSSStyleDeclaration = requireCSSStyleDeclaration();
+	var utils = requireUtils();
+	var URLUtils = requireURLUtils();
+	var defineElement = requireDefineElement();
+
+	var htmlElements = htmlelts.elements = {};
+	var htmlNameToImpl = Object.create(null);
+
+	htmlelts.createElement = function(doc, localName, prefix) {
+	  var impl = htmlNameToImpl[localName] || HTMLUnknownElement;
+	  return new impl(doc, localName, prefix);
+	};
+
+	function define(spec) {
+	  return defineElement(spec, HTMLElement, htmlElements, htmlNameToImpl);
+	}
+
+	function URL(attr) {
+	  return {
+	    get: function() {
+	      var v = this._getattr(attr);
+	      if (v === null) { return ''; }
+	      var url = this.doc._resolve(v);
+	      return (url === null) ? v : url;
+	    },
+	    set: function(value) {
+	      this._setattr(attr, value);
+	    }
+	  };
+	}
+
+	function CORS(attr) {
+	  return {
+	    get: function() {
+	      var v = this._getattr(attr);
+	      if (v === null) { return null; }
+	      if (v.toLowerCase() === 'use-credentials') { return 'use-credentials'; }
+	      return 'anonymous';
+	    },
+	    set: function(value) {
+	      if (value===null || value===undefined) {
+	        this.removeAttribute(attr);
+	      } else {
+	        this._setattr(attr, value);
+	      }
+	    }
+	  };
+	}
+
+	// The autocorrect IDL attribute is a boolean over the "on"/"off" content
+	// attribute. See https://html.spec.whatwg.org/#dom-autocorrect
+	var autocorrectInheritingElements = Object.assign(Object.create(null), {
+	  "button": true, "fieldset": true, "input": true, "output": true,
+	  "select": true, "textarea": true
+	});
+
+	function AUTOCORRECT(attr) {
+	  return {
+	    get: function() {
+	      if (this.localName === 'input' &&
+	          (this.type === 'url' || this.type === 'email' || this.type === 'password')) {
+	        return false;
+	      }
+	      var v = this._getattr(attr);
+	      if (v !== null) {
+	        return v.toLowerCase() !== 'off';
+	      }
+	      if (this.localName in autocorrectInheritingElements && this.form) {
+	        return this.form.autocorrect;
+	      }
+	      return true;
+	    },
+	    set: function(value) {
+	      this._setattr(attr, value ? 'on' : 'off');
+	    }
+	  };
+	}
+
+	const REFERRER = {
+	  type: ["", "no-referrer", "no-referrer-when-downgrade", "same-origin", "origin", "strict-origin", "origin-when-cross-origin", "strict-origin-when-cross-origin", "unsafe-url"],
+	  missing: '',
+	};
+
+
+	// XXX: the default value for tabIndex should be 0 if the element is
+	// focusable and -1 if it is not.  But the full definition of focusable
+	// is actually hard to compute, so for now, I'll follow Firefox and
+	// just base the default value on the type of the element.
+	var focusableElements = {
+	  "A":true, "LINK":true, "BUTTON":true, "INPUT":true,
+	  "SELECT":true, "TEXTAREA":true, "COMMAND":true
+	};
+
+	var HTMLFormElement = function(doc, localName, prefix) {
+	  HTMLElement.call(this, doc, localName, prefix);
+	  this._form = null; // Prevent later deoptimization
+	};
+
+	var HTMLElement = htmlelts.HTMLElement = define({
+	  superclass: Element,
+	  name: 'HTMLElement',
+	  ctor: function HTMLElement(doc, localName, prefix) {
+	    Element.call(this, doc, localName, utils.NAMESPACE.HTML, prefix);
+	  },
+	  props: {
+	    dangerouslySetInnerHTML: {
+	      set: function (v) {
+	        this._innerHTML = v;
+	      },
+	    },
+	    innerHTML: {
+	      get: function() {
+	        return this.serialize();
+	      },
+	      set: function(v) {
+	        var parser = this.ownerDocument.implementation.mozHTMLParser(
+	          this.ownerDocument._address,
+	          this);
+	        parser.parse(v===null ? '' : String(v), true);
+
+	        // Remove any existing children of this node
+	        var target = (this instanceof htmlNameToImpl.template) ?
+	            this.content : this;
+	        while(target.hasChildNodes())
+	          target.removeChild(target.firstChild);
+
+	        // Now copy newly parsed children to this node
+	        target.appendChild(parser._asDocumentFragment());
+	      }
+	    },
+	    style: { get: function() {
+	      if (!this._style)
+	        this._style = new CSSStyleDeclaration(this);
+	      return this._style;
+	    }, set: function(v) {
+	        if (v===null||v===undefined) { v = ''; }
+	        this._setattr('style', String(v));
+	    }},
+
+	    // These can't really be implemented server-side in a reasonable way.
+	    blur: { value: function() {}},
+	    focus: { value: function() {}},
+	    forceSpellCheck: { value: function() {}},
+
+	    click: { value: function() {
+	      if (this._click_in_progress) return;
+	      this._click_in_progress = true;
+	      try {
+	        if (this._pre_click_activation_steps)
+	          this._pre_click_activation_steps();
+
+	        var event = this.ownerDocument.createEvent("MouseEvent");
+	        event.initMouseEvent("click", true, true,
+	          this.ownerDocument.defaultView, 1,
+	          0, 0, 0, 0,
+	          // These 4 should be initialized with
+	          // the actually current keyboard state
+	          // somehow...
+	          false, false, false, false,
+	          0, null
+	        );
+
+	        // Dispatch this as an untrusted event since it is synthetic
+	        var success = this.dispatchEvent(event);
+
+	        if (success) {
+	          if (this._post_click_activation_steps)
+	            this._post_click_activation_steps(event);
+	        }
+	        else {
+	          if (this._cancelled_activation_steps)
+	            this._cancelled_activation_steps();
+	        }
+	      }
+	      finally {
+	        this._click_in_progress = false;
+	      }
+	    }},
+	    submit: { value: utils.nyi },
+
+	    // Older domino names, kept for backwards compatibility.
+	    autoFocus: {
+	      get: function() { return this.autofocus; },
+	      set: function(v) { this.autofocus = v; }
+	    },
+	    autoCapitalize: {
+	      get: function() { return this.autocapitalize; },
+	      set: function(v) { this.autocapitalize = v; }
+	    },
+	  },
+	  attributes: {
+	    title: String,
+	    lang: String,
+	    dir: {type: ["ltr", "rtl", "auto"], missing: ''},
+	    draggable: {type: ["true", "false"], treatNullAsEmptyString: true },
+	    spellcheck: {type: ["true", "false"], missing: ''},
+	    enterKeyHint: {type: ["enter", "done", "go", "next", "previous", "search", "send"], missing: ''},
+	    autocapitalize: {type: [{value: "off", alias: "none"}, "none", {value: "on", alias: "sentences"}, "sentences", "words", "characters", ""], missing: '', invalid: 'sentences' },
+	    autocorrect: AUTOCORRECT,
+	    autofocus: Boolean,
+	    inert: Boolean,
+	    inputMode: {type: ["none", "text", "tel", "url", "email", "numeric", "decimal", "search"], missing: ''},
+	    popover: {type: ["auto", "manual", "hint", {value: "", alias: "auto"}], invalid: 'manual', nullable: true},
+	    accessKey: String,
+	    nonce: String,
+	    hidden: Boolean,
+	    translate: {type: ["no", "yes"], missing: '' },
+	    tabIndex: {type: "long", default: function() {
+	      if (this.tagName in focusableElements ||
+	        this.contentEditable)
+	        return 0;
+	      else
+	        return -1;
+	    }}
+	  },
+	  events: [
+	    "abort", "canplay", "canplaythrough", "change", "click", "contextmenu",
+	    "cuechange", "dblclick", "drag", "dragend", "dragenter", "dragleave",
+	    "dragover", "dragstart", "drop", "durationchange", "emptied", "ended",
+	    "input", "invalid", "keydown", "keypress", "keyup", "loadeddata",
+	    "loadedmetadata", "loadstart", "mousedown", "mousemove", "mouseout",
+	    "mouseover", "mouseup", "mousewheel", "pause", "play", "playing",
+	    "progress", "ratechange", "readystatechange", "reset", "seeked",
+	    "seeking", "select", "show", "stalled", "submit", "suspend",
+	    "timeupdate", "volumechange", "waiting",
+
+	    // These last 5 event types will be overriden by HTMLBodyElement
+	    "blur", "error", "focus", "load", "scroll"
+	  ]
+	});
+
+
+	// XXX: reflect contextmenu as contextMenu, with element type
+
+
+	// style: the spec doesn't call this a reflected attribute.
+	//   may want to handle it manually.
+
+	// contentEditable: enumerated, not clear if it is actually
+	// reflected or requires custom getter/setter. Not listed as
+	// "limited to known values".  Raises syntax_err on bad setting,
+	// so I think this is custom.
+
+	// contextmenu: content is element id, idl type is an element
+	// draggable: boolean, but not a reflected attribute
+	// dropzone: reflected SettableTokenList, experimental, so don't
+	//   implement it right away.
+
+	// data-* attributes: need special handling in setAttribute?
+	// Or maybe that isn't necessary. Can I just scan the attribute list
+	// when building the dataset?  Liveness and caching issues?
+
+	// microdata attributes: many are simple reflected attributes, but
+	// I'm not going to implement this now.
+
+
+	var HTMLUnknownElement = define({
+	  name: 'HTMLUnknownElement',
+	  ctor: function HTMLUnknownElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  }
+	});
+
+
+	var formAssociatedProps = {
+	  // See http://www.w3.org/TR/html5/association-of-controls-and-forms.html#form-owner
+	  form: { get: function() {
+	    return this._form;
+	  }}
+	};
+
+	define({
+	  tag: 'a',
+	  name: 'HTMLAnchorElement',
+	  ctor: function HTMLAnchorElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    _post_click_activation_steps: { value: function(e) {
+	      if (this.href) {
+	        // Follow the link
+	        // XXX: this is just a quick hack
+	        // XXX: the HTML spec probably requires more than this
+	        this.ownerDocument.defaultView.location = this.href;
+	      }
+	    }},
+	  },
+	  attributes: {
+	    href: URL,
+	    ping: String,
+	    download: String,
+	    target: String,
+	    rel: String,
+	    media: String,
+	    hreflang: String,
+	    type: String,
+	    referrerPolicy: REFERRER,
+	    // Obsolete
+	    coords: String,
+	    charset: String,
+	    name: String,
+	    rev: String,
+	    shape: String,
+	  }
+	});
+	// Latest WhatWG spec says these methods come via HTMLHyperlinkElementUtils
+	URLUtils._inherit(htmlNameToImpl.a.prototype);
+
+	define({
+	  tag: 'area',
+	  name: 'HTMLAreaElement',
+	  ctor: function HTMLAreaElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    alt: String,
+	    target: String,
+	    download: String,
+	    rel: String,
+	    media: String,
+	    href: URL,
+	    hreflang: String,
+	    type: String,
+	    shape: String,
+	    coords: String,
+	    ping: String,
+	    // XXX: also reflect relList
+	    referrerPolicy: REFERRER,
+	    // Obsolete
+	    noHref: Boolean,
+	  }
+	});
+	// Latest WhatWG spec says these methods come via HTMLHyperlinkElementUtils
+	URLUtils._inherit(htmlNameToImpl.area.prototype);
+
+	define({
+	  tag: 'br',
+	  name: 'HTMLBRElement',
+	  ctor: function HTMLBRElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    // Obsolete
+	    clear: String
+	  },
+	});
+
+	define({
+	  tag: 'base',
+	  name: 'HTMLBaseElement',
+	  ctor: function HTMLBaseElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    "target": String
+	  }
+	});
+
+
+	define({
+	  tag: 'body',
+	  name: 'HTMLBodyElement',
+	  ctor: function HTMLBodyElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  // Certain event handler attributes on a <body> tag actually set
+	  // handlers for the window rather than just that element.  Define
+	  // getters and setters for those here.  Note that some of these override
+	  // properties on HTMLElement.prototype.
+	  // XXX: If I add support for <frameset>, these have to go there, too
+	  // XXX
+	  // When the Window object is implemented, these attribute will have
+	  // to work with the same-named attributes on the Window.
+	  events: [
+	    "afterprint", "beforeprint", "beforeunload", "blur", "error",
+	    "focus","hashchange", "load", "message", "offline", "online",
+	    "pagehide", "pageshow","popstate","resize","scroll","storage","unload",
+	  ],
+	  attributes: {
+	    // Obsolete
+	    text: { type: String, treatNullAsEmptyString: true },
+	    link: { type: String, treatNullAsEmptyString: true },
+	    vLink: { type: String, treatNullAsEmptyString: true },
+	    aLink: { type: String, treatNullAsEmptyString: true },
+	    bgColor: { type: String, treatNullAsEmptyString: true },
+	    background: String,
+	  }
+	});
+
+	define({
+	  tag: 'button',
+	  name: 'HTMLButtonElement',
+	  ctor: function HTMLButtonElement(doc, localName, prefix) {
+	    HTMLFormElement.call(this, doc, localName, prefix);
+	  },
+	  props: { form: formAssociatedProps.form },
+	  attributes: {
+	    name: String,
+	    value: String,
+	    disabled: Boolean,
+	    type: { type:["submit", "reset", "button", "menu"], missing: 'submit' },
+	    formTarget: String,
+	    command: String,
+	    popoverTargetAction: {type: ["toggle", "show", "hide"], missing: 'toggle'},
+	    formAction: URL,
+	    formNoValidate: Boolean,
+	    formMethod: { type: ["get", "post", "dialog"], invalid: 'get', missing: '' },
+	    formEnctype: { type: ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], invalid: "application/x-www-form-urlencoded", missing: '' },
+	  }
+	});
+
+	define({
+	  tag: 'dl',
+	  name: 'HTMLDListElement',
+	  ctor: function HTMLDListElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    // Obsolete
+	    compact: Boolean,
+	  }
+	});
+
+	define({
+	  tag: 'data',
+	  name: 'HTMLDataElement',
+	  ctor: function HTMLDataElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    value: String,
+	  }
+	});
+
+	define({
+	  tag: 'datalist',
+	  name: 'HTMLDataListElement',
+	  ctor: function HTMLDataListElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  }
+	});
+
+	define({
+	  tag: 'details',
+	  name: 'HTMLDetailsElement',
+	  ctor: function HTMLDetailsElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    "open": Boolean,
+	    name: String
+	  }
+	});
+
+	define({
+	  tag: 'div',
+	  name: 'HTMLDivElement',
+	  ctor: function HTMLDivElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    // Obsolete
+	    align: String
+	  }
+	});
+
+	define({
+	  tag: 'embed',
+	  name: 'HTMLEmbedElement',
+	  ctor: function HTMLEmbedElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    src: URL,
+	    type: String,
+	    width: String,
+	    height: String,
+	    // Obsolete
+	    align: String,
+	    name: String,
+	  }
+	});
+
+	define({
+	  tag: 'fieldset',
+	  name: 'HTMLFieldSetElement',
+	  ctor: function HTMLFieldSetElement(doc, localName, prefix) {
+	    HTMLFormElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    form: formAssociatedProps.form,
+	    type: { get: function() { return 'fieldset'; } },
+	  },
+	  attributes: {
+	    disabled: Boolean,
+	    name: String
+	  }
+	});
+
+	define({
+	  tag: 'form',
+	  name: 'HTMLFormElement',
+	  ctor: function HTMLFormElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    action: String,
+	    autocomplete: {type:['on', 'off'], missing: 'on'},
+	    name: String,
+	    acceptCharset: {name: "accept-charset"},
+	    target: String,
+	    rel: String,
+	    noValidate: Boolean,
+	    method: { type: ["get", "post", "dialog"], invalid: 'get', missing: 'get' },
+	    // Both enctype and encoding reflect the enctype content attribute
+	    enctype: { type: ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], invalid: "application/x-www-form-urlencoded", missing: "application/x-www-form-urlencoded" },
+	    encoding: {name: 'enctype', type: ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], invalid: "application/x-www-form-urlencoded", missing: "application/x-www-form-urlencoded" },
+	  }
+	});
+
+	define({
+	  tag: 'hr',
+	  name: 'HTMLHRElement',
+	  ctor: function HTMLHRElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    // Obsolete
+	    align: String,
+	    color: String,
+	    noShade: Boolean,
+	    size: String,
+	    width: String,
+	  },
+	});
+
+	define({
+	  tag: 'head',
+	  name: 'HTMLHeadElement',
+	  ctor: function HTMLHeadElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  }
+	});
+
+	define({
+	  tags: ['h1','h2','h3','h4','h5','h6'],
+	  name: 'HTMLHeadingElement',
+	  ctor: function HTMLHeadingElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    // Obsolete
+	    align: String,
+	  },
+	});
+
+	define({
+	  tag: 'html',
+	  name: 'HTMLHtmlElement',
+	  ctor: function HTMLHtmlElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    xmlns: URL,
+	    // Obsolete
+	    version: String
+	  }
+	});
+
+	define({
+	  tag: 'iframe',
+	  name: 'HTMLIFrameElement',
+	  ctor: function HTMLIFrameElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    src: URL,
+	    srcdoc: String,
+	    name: String,
+	    width: String,
+	    height: String,
+	    // XXX: sandbox is a reflected settable token list
+	    seamless: Boolean,
+	    allow: Boolean,
+	    allowFullscreen: Boolean,
+	    allowUserMedia: Boolean,
+	    allowPaymentRequest: Boolean,
+	    referrerPolicy: REFERRER,
+	    loading: { type:['eager','lazy'], treatNullAsEmptyString: true },
+	    // Obsolete
+	    align: String,
+	    scrolling: String,
+	    frameBorder: String,
+	    longDesc: URL,
+	    marginHeight: { type: String, treatNullAsEmptyString: true },
+	    marginWidth: { type: String, treatNullAsEmptyString: true },
+	  }
+	});
+
+	define({
+	  tag: 'img',
+	  name: 'HTMLImageElement',
+	  ctor: function HTMLImageElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    alt: String,
+	    src: URL,
+	    srcset: String,
+	    crossOrigin: CORS,
+	    useMap: String,
+	    isMap: Boolean,
+	    sizes: String,
+	    height: { type: "unsigned long", default: 0 },
+	    width: { type: "unsigned long", default: 0 },
+	    referrerPolicy: REFERRER,
+	    decoding: {type: ["sync", "async", "auto"], missing: 'auto'},
+	    fetchPriority: {type: ["high", "low", "auto"], missing: 'auto'},
+	    loading: { type:['eager','lazy'], missing: '' },
+	    // Obsolete:
+	    name: String,
+	    lowsrc: URL,
+	    align: String,
+	    hspace: { type: "unsigned long", default: 0 },
+	    vspace: { type: "unsigned long", default: 0 },
+	    longDesc: URL,
+	    border: { type: String, treatNullAsEmptyString: true },
+	  }
+	});
+
+	define({
+	  tag: 'input',
+	  name: 'HTMLInputElement',
+	  ctor: function HTMLInputElement(doc, localName, prefix) {
+	    HTMLFormElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    form: formAssociatedProps.form,
+	    _post_click_activation_steps: { value: function(e) {
+	      if (this.type === 'checkbox') {
+	        this.checked = !this.checked;
+	      }
+	      else if (this.type === 'radio') {
+	        var group = this.form.getElementsByName(this.name);
+	        for (var i=group.length-1; i >= 0; i--) {
+	          var el = group[i];
+	          el.checked = (el === this);
+	        }
+	      }
+	    }},
+	  },
+	  attributes: {
+	    name: String,
+	    disabled: Boolean,
+	    accept: String,
+	    alt: String,
+	    max: String,
+	    min: String,
+	    pattern: String,
+	    placeholder: String,
+	    step: String,
+	    dirName: String,
+	    defaultValue: {name: 'value'},
+	    multiple: Boolean,
+	    required: Boolean,
+	    readOnly: Boolean,
+	    checked: Boolean,
+	    value: { type: String, treatNullAsEmptyString: true },
+	    src: URL,
+	    defaultChecked: {name: 'checked', type: Boolean},
+	    size: {type: 'unsigned long', default: 20, min: 1, setmin: 1},
+	    width: {type: 'unsigned long', min: 0, setmin: 0, default: 0},
+	    height: {type: 'unsigned long', min: 0, setmin: 0, default: 0},
+	    minLength: {type: 'unsigned long', min: 0, setmin: 0, default: -1},
+	    maxLength: {type: 'unsigned long', min: 0, setmin: 0, default: -1},
+	    autocomplete: String, // It's complicated
+	    webkitdirectory: Boolean,
+	    type: { type:
+	            ["text", "hidden", "search", "tel", "url", "email", "password",
+	             "datetime", "date", "month", "week", "time", "datetime-local",
+	             "number", "range", "color", "checkbox", "radio", "file", "submit",
+	             "image", "reset", "button"],
+	            missing: 'text' },
+	    formTarget: String,
+	    formAction: URL,
+	    popoverTargetAction: {type: ["toggle", "show", "hide"], missing: 'toggle'},
+	    formNoValidate: Boolean,
+	    formMethod: { type: ["get", "post"], invalid: 'get', missing: '' },
+	    formEnctype: { type: ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], invalid: "application/x-www-form-urlencoded", missing: '' },
+	    // Obsolete
+	    align: String,
+	    useMap: String,
+	  }
+	});
+
+	define({
+	  tag: 'keygen',
+	  name: 'HTMLKeygenElement',
+	  ctor: function HTMLKeygenElement(doc, localName, prefix) {
+	    HTMLFormElement.call(this, doc, localName, prefix);
+	  },
+	  props: { form: formAssociatedProps.form },
+	  attributes: {
+	    name: String,
+	    disabled: Boolean,
+	    challenge: String,
+	    keytype: { type:["rsa"], missing: '' },
+	  }
+	});
+
+	define({
+	  tag: 'li',
+	  name: 'HTMLLIElement',
+	  ctor: function HTMLLIElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    value: {type: "long", default: 0},
+	    // Obsolete
+	    type: String,
+	  }
+	});
+
+	define({
+	  tag: 'label',
+	  name: 'HTMLLabelElement',
+	  ctor: function HTMLLabelElement(doc, localName, prefix) {
+	    HTMLFormElement.call(this, doc, localName, prefix);
+	  },
+	  props: { form: formAssociatedProps.form },
+	  attributes: {
+	    htmlFor: {name: 'for', type: String}
+	  }
+	});
+
+	define({
+	  tag: 'legend',
+	  name: 'HTMLLegendElement',
+	  ctor: function HTMLLegendElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    // Obsolete
+	    align: String
+	  },
+	});
+
+	define({
+	  tag: 'link',
+	  name: 'HTMLLinkElement',
+	  ctor: function HTMLLinkElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    // XXX Reflect DOMSettableTokenList sizes also DOMTokenList relList
+	    href: URL,
+	    rel: String,
+	    media: String,
+	    hreflang: String,
+	    type: String,
+	    crossOrigin: CORS,
+	    nonce: String,
+	    integrity: String,
+	    referrerPolicy: REFERRER,
+	    fetchPriority: {type: ["high", "low", "auto"], missing: 'auto'},
+	    imageSizes: String,
+	    imageSrcset: String,
+	    // Obsolete
+	    charset: String,
+	    rev: String,
+	    target: String,
+	  }
+	});
+
+	define({
+	  tag: 'map',
+	  name: 'HTMLMapElement',
+	  ctor: function HTMLMapElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    name: String
+	  }
+	});
+
+	define({
+	  tag: 'menu',
+	  name: 'HTMLMenuElement',
+	  ctor: function HTMLMenuElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    // XXX: not quite right, default should be popup if parent element is
+	    // popup.
+	    type: { type: [ 'context', 'popup', 'toolbar' ], missing: 'toolbar' },
+	    label: String,
+	    // Obsolete
+	    compact: Boolean,
+	  }
+	});
+
+	define({
+	  tag: 'meta',
+	  name: 'HTMLMetaElement',
+	  ctor: function HTMLMetaElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    name: String,
+	    content: String,
+	    httpEquiv: {name: 'http-equiv', type: String},
+	    // Obsolete
+	    scheme: String,
+	  }
+	});
+
+	define({
+	  tag: 'meter',
+	  name: 'HTMLMeterElement',
+	  ctor: function HTMLMeterElement(doc, localName, prefix) {
+	    HTMLFormElement.call(this, doc, localName, prefix);
+	  },
+	  props: { form: formAssociatedProps.form },
+	  attributes: {
+	    value: {type: Number, float: true, default: 0},
+	    min: {type: Number, float: true, default: 0},
+	    max: {type: Number, float: true, default: 1},
+	    low: {type: Number, float: true, default: 0},
+	    high: {type: Number, float: true, default: 1},
+	    optimum: {type: Number, float: true, default: 0.5},
+	  }
+	});
+
+	define({
+	  tags: ['ins', 'del'],
+	  name: 'HTMLModElement',
+	  ctor: function HTMLModElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    cite: URL,
+	    dateTime: String
+	  }
+	});
+
+	define({
+	  tag: 'ol',
+	  name: 'HTMLOListElement',
+	  ctor: function HTMLOListElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    // Utility function (see the start attribute default value). Returns
+	    // the number of <li> children of this element
+	    _numitems: { get: function() {
+	      var items = 0;
+	      this.childNodes.forEach(function(n) {
+	        if (n.nodeType === Node.ELEMENT_NODE && n.tagName === "LI")
+	          items++;
+	      });
+	      return items;
+	    }}
+	  },
+	  attributes: {
+	    type: String,
+	    reversed: Boolean,
+	    start: {
+	      type: "long",
+	      default: function() {
+	       // The default value of the start attribute is 1 unless the list is
+	       // reversed. Then it is the # of li children
+	       if (this.reversed)
+	         return this._numitems;
+	       else
+	         return 1;
+	      }
+	    },
+	    // Obsolete
+	    compact: Boolean,
+	  }
+	});
+
+	define({
+	  tag: 'object',
+	  name: 'HTMLObjectElement',
+	  ctor: function HTMLObjectElement(doc, localName, prefix) {
+	    HTMLFormElement.call(this, doc, localName, prefix);
+	  },
+	  props: { form: formAssociatedProps.form },
+	  attributes: {
+	    data: URL,
+	    type: String,
+	    name: String,
+	    useMap: String,
+	    typeMustMatch: Boolean,
+	    width: String,
+	    height: String,
+	    // Obsolete
+	    align: String,
+	    archive: String,
+	    code: String,
+	    declare: Boolean,
+	    hspace: { type: "unsigned long", default: 0 },
+	    standby: String,
+	    vspace: { type: "unsigned long", default: 0 },
+	    codeBase: URL,
+	    codeType: String,
+	    border: { type: String, treatNullAsEmptyString: true },
+	  }
+	});
+
+	define({
+	  tag: 'optgroup',
+	  name: 'HTMLOptGroupElement',
+	  ctor: function HTMLOptGroupElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    disabled: Boolean,
+	    label: String
+	  }
+	});
+
+	define({
+	  tag: 'option',
+	  name: 'HTMLOptionElement',
+	  ctor: function HTMLOptionElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    form: { get: function() {
+	      var p = this.parentNode;
+	      while (p && p.nodeType === Node.ELEMENT_NODE) {
+	        if (p.localName === 'select') return p.form;
+	        p = p.parentNode;
+	      }
+	    }},
+	    value: {
+	      get: function() { return this._getattr('value') || this.text; },
+	      set: function(v) { this._setattr('value', v); },
+	    },
+	    text: {
+	      get: function() {
+	        // Strip and collapse whitespace
+	        return this.textContent.replace(/[ \t\n\f\r]+/g, ' ').trim();
+	      },
+	      set: function(v) { this.textContent = v; },
+	    },
+	    // missing: index
+	  },
+	  attributes: {
+	    disabled: Boolean,
+	    defaultSelected: {name: 'selected', type: Boolean},
+	    label: String,
+	  }
+	});
+
+	define({
+	  tag: 'output',
+	  name: 'HTMLOutputElement',
+	  ctor: function HTMLOutputElement(doc, localName, prefix) {
+	    HTMLFormElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    form: formAssociatedProps.form,
+	    type: { get: function() { return 'output'; } },
+	    defaultValue: {
+	      get: function() { return this.textContent; },
+	      set: function(v) { this.textContent = v; },
+	    },
+	    value: {
+	      get: function() { return this.defaultValue; },
+	      set: function(v) { this.defaultValue = v; },
+	    },
+	  },
+	  attributes: {
+	    // XXX Reflect for/htmlFor as a settable token list
+	    htmlFor: {name: 'for'},
+	    name: String
+	  }
+	});
+
+	define({
+	  tag: 'p',
+	  name: 'HTMLParagraphElement',
+	  ctor: function HTMLParagraphElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    // Obsolete
+	    align: String
+	  }
+	});
+
+	define({
+	  tag: 'param',
+	  name: 'HTMLParamElement',
+	  ctor: function HTMLParamElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    name: String,
+	    value: String,
+	    // Obsolete
+	    type: String,
+	    valueType: String,
+	  }
+	});
+
+	define({
+	  tags: ['pre',/*legacy elements:*/'listing','xmp'],
+	  name: 'HTMLPreElement',
+	  ctor: function HTMLPreElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    // Obsolete
+	    width: { type: "long", default: 0 },
+	  }
+	});
+
+	define({
+	  tag: 'progress',
+	  name: 'HTMLProgressElement',
+	  ctor: function HTMLProgressElement(doc, localName, prefix) {
+	    HTMLFormElement.call(this, doc, localName, prefix);
+	  },
+	  props: { form: formAssociatedProps.form },
+	  attributes: {
+	    value: {type: Number, float: true, default: 0, min: 0},
+	    max: {type: Number, float: true, default: 1.0, min: 0}
+	  }
+	});
+
+	define({
+	  tags: ['q', 'blockquote'],
+	  name: 'HTMLQuoteElement',
+	  ctor: function HTMLQuoteElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    cite: URL
+	  }
+	});
+
+	define({
+	  tag: 'script',
+	  name: 'HTMLScriptElement',
+	  ctor: function HTMLScriptElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    text: {
+	      get: function() {
+	        var s = "";
+	        for(var i = 0, n = this.childNodes.length; i < n; i++) {
+	          var child = this.childNodes[i];
+	          if (child.nodeType === Node.TEXT_NODE)
+	            s += child._data;
+	        }
+	        return s;
+	      },
+	      set: function(value) {
+	        this.removeChildren();
+	        if (value !== null && value !== "") {
+	          this.appendChild(this.ownerDocument.createTextNode(value));
+	        }
+	      }
+	    },
+	    // Older domino name, kept for backwards compatibility.
+	    nomodule: {
+	      get: function() { return this.noModule; },
+	      set: function(v) { this.noModule = v; }
+	    }
+	  },
+	  attributes: {
+	    src: URL,
+	    type: String,
+	    charset: String,
+	    referrerPolicy: REFERRER,
+	    fetchPriority: {type: ["high", "low", "auto"], missing: 'auto'},
+	    defer: Boolean,
+	    async: Boolean,
+	    noModule: Boolean,
+	    crossOrigin: CORS,
+	    nonce: String,
+	    integrity: String,
+	  }
+	});
+
+	define({
+	  tag: 'select',
+	  name: 'HTMLSelectElement',
+	  ctor: function HTMLSelectElement(doc, localName, prefix) {
+	    HTMLFormElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    form: formAssociatedProps.form,
+	    options: { get: function() {
+	      return this.getElementsByTagName('option');
+	    }}
+	  },
+	  attributes: {
+	    autocomplete: String, // It's complicated
+	    name: String,
+	    disabled: Boolean,
+	    multiple: Boolean,
+	    required: Boolean,
+	    size: {type: "unsigned long", default: 0}
+	  }
+	});
+
+	define({
+	  tag: 'span',
+	  name: 'HTMLSpanElement',
+	  ctor: function HTMLSpanElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  }
+	});
+
+	define({
+	  tag: 'style',
+	  name: 'HTMLStyleElement',
+	  ctor: function HTMLStyleElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    media: String,
+	    type: String,
+	    scoped: Boolean
+	  }
+	});
+
+	define({
+	  tag: 'caption',
+	  name: 'HTMLTableCaptionElement',
+	  ctor: function HTMLTableCaptionElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    // Obsolete
+	    align: String,
+	  }
+	});
+
+
+	define({
+	  name: 'HTMLTableCellElement',
+	  ctor: function HTMLTableCellElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    colSpan: {type: "unsigned long", default: 1},
+	    rowSpan: {type: "unsigned long", default: 1},
+	    headers: String,
+	    scope: { type: ['row','col','rowgroup','colgroup'], missing: '' },
+	    abbr: String,
+	    // Obsolete
+	    align: String,
+	    axis: String,
+	    height: String,
+	    width: String,
+	    ch: { name: 'char', type: String },
+	    chOff: { name: 'charoff', type: String },
+	    noWrap: Boolean,
+	    vAlign: String,
+	    bgColor: { type: String, treatNullAsEmptyString: true },
+	  }
+	});
+
+	define({
+	  tags: ['col', 'colgroup'],
+	  name: 'HTMLTableColElement',
+	  ctor: function HTMLTableColElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    span: {type: 'limited unsigned long with fallback', default: 1, min: 1},
+	    // Obsolete
+	    align: String,
+	    ch: { name: 'char', type: String },
+	    chOff: { name: 'charoff', type: String },
+	    vAlign: String,
+	    width: String,
+	  }
+	});
+
+	define({
+	  tag: 'table',
+	  name: 'HTMLTableElement',
+	  ctor: function HTMLTableElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    rows: { get: function() {
+	      return this.getElementsByTagName('tr');
+	    }}
+	  },
+	  attributes: {
+	    // Obsolete
+	    align: String,
+	    border: String,
+	    frame: String,
+	    rules: String,
+	    summary: String,
+	    width: String,
+	    bgColor: { type: String, treatNullAsEmptyString: true },
+	    cellPadding: { type: String, treatNullAsEmptyString: true },
+	    cellSpacing: { type: String, treatNullAsEmptyString: true },
+	  }
+	});
+
+	define({
+	  tag: 'template',
+	  name: 'HTMLTemplateElement',
+	  ctor: function HTMLTemplateElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	    this._contentFragment = doc._templateDoc.createDocumentFragment();
+	    this._contentFragment._host = this;
+	  },
+	  props: {
+	    content: { get: function() { return this._contentFragment; } },
+	    serialize: { value: function() { return this.content.serialize(); } },
+	    cloneNode: {
+	      value: function(deep) {
+	        var clone = HTMLElement.prototype.cloneNode.call(this, deep);
+	        if (deep) {
+	          clone._contentFragment = this._contentFragment.cloneNode(true);
+	          clone._contentFragment._host = clone;
+	        }
+	        return clone;
+	      }
+	    }
+	  }
+	});
+
+	define({
+	  tag: 'tr',
+	  name: 'HTMLTableRowElement',
+	  ctor: function HTMLTableRowElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    cells: { get: function() {
+	      return this.querySelectorAll('td,th');
+	    }}
+	  },
+	  attributes: {
+	    // Obsolete
+	    align: String,
+	    ch: { name: 'char', type: String },
+	    chOff: { name: 'charoff', type: String },
+	    vAlign: String,
+	    bgColor: { type: String, treatNullAsEmptyString: true },
+	  },
+	});
+
+	define({
+	  tags: ['thead', 'tfoot', 'tbody'],
+	  name: 'HTMLTableSectionElement',
+	  ctor: function HTMLTableSectionElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    rows: { get: function() {
+	      return this.getElementsByTagName('tr');
+	    }}
+	  },
+	  attributes: {
+	    // Obsolete
+	    align: String,
+	    ch: { name: 'char', type: String },
+	    chOff: { name: 'charoff', type: String },
+	    vAlign: String,
+	  }
+	});
+
+	define({
+	  tag: 'textarea',
+	  name: 'HTMLTextAreaElement',
+	  ctor: function HTMLTextAreaElement(doc, localName, prefix) {
+	    HTMLFormElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    form: formAssociatedProps.form,
+	    type: { get: function() { return 'textarea'; } },
+	    defaultValue: {
+	      get: function() { return this.textContent; },
+	      set: function(v) { this.textContent = v; },
+	    },
+	    value: {
+	      get: function() { return this.defaultValue; /* never dirty */ },
+	      set: function(v) {
+	        // This isn't completely correct: according to the spec, this
+	        // should "dirty" the API value, and result in
+	        // `this.value !== this.defaultValue`.  But for most of what
+	        // folks want to do, this implementation should be fine:
+	        this.defaultValue = v;
+	      },
+	    },
+	    textLength: { get: function() { return this.value.length; } },
+	  },
+	  attributes: {
+	    autocomplete: String, // It's complicated
+	    name: String,
+	    disabled: Boolean,
+	    placeholder: String,
+	    wrap: String,
+	    dirName: String,
+	    required: Boolean,
+	    readOnly: Boolean,
+	    rows: {type: 'limited unsigned long with fallback', default: 2 },
+	    cols: {type: 'limited unsigned long with fallback', default: 20 },
+	    maxLength: {type: 'unsigned long', min: 0, setmin: 0, default: -1},
+	    minLength: {type: 'unsigned long', min: 0, setmin: 0, default: -1},
+	  }
+	});
+
+	define({
+	  tag: 'time',
+	  name: 'HTMLTimeElement',
+	  ctor: function HTMLTimeElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    dateTime: String,
+	    pubDate: Boolean
+	  }
+	});
+
+	define({
+	  tag: 'title',
+	  name: 'HTMLTitleElement',
+	  ctor: function HTMLTitleElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    text: { get: function() {
+	      return this.textContent;
+	    }}
+	  }
+	});
+
+	define({
+	  tag: 'ul',
+	  name: 'HTMLUListElement',
+	  ctor: function HTMLUListElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    type: String,
+	    // Obsolete
+	    compact: Boolean,
+	  }
+	});
+
+	define({
+	  name: 'HTMLMediaElement',
+	  ctor: function HTMLMediaElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    src: URL,
+	    crossOrigin: CORS,
+	    preload: { type:["metadata", "none", "auto", {value: "", alias: "auto"}], missing: 'auto' },
+	    loop: Boolean,
+	    autoplay: Boolean,
+	    mediaGroup: String,
+	    controls: Boolean,
+	    disableRemotePlayback: Boolean,
+	    defaultMuted: {name: "muted", type: Boolean}
+	  }
+	});
+
+	define({
+	  name: 'HTMLAudioElement',
+	  tag: 'audio',
+	  superclass: htmlElements.HTMLMediaElement,
+	  ctor: function HTMLAudioElement(doc, localName, prefix) {
+	    htmlElements.HTMLMediaElement.call(this, doc, localName, prefix);
+	  }
+	});
+
+	define({
+	  name: 'HTMLVideoElement',
+	  tag: 'video',
+	  superclass: htmlElements.HTMLMediaElement,
+	  ctor: function HTMLVideoElement(doc, localName, prefix) {
+	    htmlElements.HTMLMediaElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    poster: URL,
+	    playsInline: Boolean,
+	    disablePictureInPicture: Boolean,
+	    width: {type: "unsigned long", min: 0, default: 0 },
+	    height: {type: "unsigned long", min: 0, default: 0 }
+	  }
+	});
+
+	define({
+	  tag: 'td',
+	  name: 'HTMLTableDataCellElement',
+	  superclass: htmlElements.HTMLTableCellElement,
+	  ctor: function HTMLTableDataCellElement(doc, localName, prefix) {
+	    htmlElements.HTMLTableCellElement.call(this, doc, localName, prefix);
+	  }
+	});
+
+	define({
+	  tag: 'th',
+	  name: 'HTMLTableHeaderCellElement',
+	  superclass: htmlElements.HTMLTableCellElement,
+	  ctor: function HTMLTableHeaderCellElement(doc, localName, prefix) {
+	    htmlElements.HTMLTableCellElement.call(this, doc, localName, prefix);
+	  },
+	});
+
+	define({
+	  tag: 'frameset',
+	  name: 'HTMLFrameSetElement',
+	  ctor: function HTMLFrameSetElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  }
+	});
+
+	define({
+	  tag: 'frame',
+	  name: 'HTMLFrameElement',
+	  ctor: function HTMLFrameElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  }
+	});
+
+	define({
+	  tag: 'canvas',
+	  name: 'HTMLCanvasElement',
+	  ctor: function HTMLCanvasElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    getContext: { value: utils.nyi },
+	    probablySupportsContext: { value: utils.nyi },
+	    setContext: { value: utils.nyi },
+	    transferControlToProxy: { value: utils.nyi },
+	    toDataURL: { value: utils.nyi },
+	    toBlob: { value: utils.nyi }
+	  },
+	  attributes: {
+	    width: { type: "unsigned long", default: 300},
+	    height: { type: "unsigned long", default: 150}
+	  }
+	});
+
+	define({
+	  tag: 'dialog',
+	  name: 'HTMLDialogElement',
+	  ctor: function HTMLDialogElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    show: { value: utils.nyi },
+	    showModal: { value: utils.nyi },
+	    close: { value: utils.nyi }
+	  },
+	  attributes: {
+	    open: Boolean,
+	    returnValue: String
+	  }
+	});
+
+	define({
+	  tag: 'menuitem',
+	  name: 'HTMLMenuItemElement',
+	  ctor: function HTMLMenuItemElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  props: {
+	    // The menuitem's label
+	    _label: {
+	      get: function() {
+	        var val = this._getattr('label');
+	        if (val !== null && val !== '') { return val; }
+	        val = this.textContent;
+	        // Strip and collapse whitespace
+	        return val.replace(/[ \t\n\f\r]+/g, ' ').trim();
+	      }
+	    },
+	    // The menuitem label IDL attribute
+	    label: {
+	      get: function() {
+	        var val = this._getattr('label');
+	        if (val !== null) { return val; }
+	        return this._label;
+	      },
+	      set: function(v) {
+	        this._setattr('label', v);
+	      },
+	    }
+	  },
+	  attributes: {
+	    type: { type: ["command","checkbox","radio"], missing: 'command' },
+	    icon: URL,
+	    disabled: Boolean,
+	    checked: Boolean,
+	    radiogroup: String,
+	    default: Boolean
+	  }
+	});
+
+	define({
+	  tag: 'source',
+	  name: 'HTMLSourceElement',
+	  ctor: function HTMLSourceElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    srcset: String,
+	    sizes: String,
+	    media: String,
+	    src: URL,
+	    type: String,
+	    width: String,
+	    height: String,
+	  }
+	});
+
+	define({
+	  tag: 'track',
+	  name: 'HTMLTrackElement',
+	  ctor: function HTMLTrackElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    src: URL,
+	    srclang: String,
+	    label: String,
+	    default: Boolean,
+	    kind: { type: ["subtitles", "captions", "descriptions", "chapters", "metadata"], missing: 'subtitles', invalid: 'metadata' },
+	  },
+	  props: {
+	    NONE: { get: function() { return 0; } },
+	    LOADING: { get: function() { return 1; } },
+	    LOADED: { get: function() { return 2; } },
+	    ERROR: { get: function() { return 3; } },
+	    readyState: { get: utils.nyi },
+	    track: { get: utils.nyi }
+	  }
+	});
+
+	define({
+	  // obsolete
+	  tag: 'font',
+	  name: 'HTMLFontElement',
+	  ctor: function HTMLFontElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    color: { type: String, treatNullAsEmptyString: true },
+	    face: { type: String },
+	    size: { type: String },
+	  },
+	});
+
+	define({
+	  // obsolete
+	  tag: 'dir',
+	  name: 'HTMLDirectoryElement',
+	  ctor: function HTMLDirectoryElement(doc, localName, prefix) {
+	    HTMLElement.call(this, doc, localName, prefix);
+	  },
+	  attributes: {
+	    compact: Boolean,
+	  },
+	});
+
+	define({
+	  tags: [
+	    "abbr", "address", "article", "aside", "b", "bdi", "bdo", "cite", "content", "code",
+	    "dd", "dfn", "dt", "em", "figcaption", "figure", "footer", "header", "hgroup", "i", "kbd",
+	    "main", "mark", "nav", "noscript", "rb", "rp", "rt", "rtc",
+	    "ruby", "s", "samp", "section", "small", "strong", "sub", "summary", "sup", "u", "var", "wbr",
+	    // Legacy elements
+	    "acronym", "basefont", "big", "center", "nobr", "noembed", "noframes",
+	    "plaintext", "strike", "tt"
+	  ]
+	});
+	return htmlelts;
+}
+
+var NodeUtils;
+var hasRequiredNodeUtils;
+
+function requireNodeUtils () {
+	if (hasRequiredNodeUtils) return NodeUtils;
+	hasRequiredNodeUtils = 1;
+	NodeUtils = {
+	  // NOTE: The `serializeOne()` function used to live on the `Node.prototype`
+	  // as a private method `Node#_serializeOne(child)`, however that requires
+	  // a megamorphic property access `this._serializeOne` just to get to the
+	  // method, and this is being done on lots of different `Node` subclasses,
+	  // which puts a lot of pressure on V8's megamorphic stub cache. So by
+	  // moving the helper off of the `Node.prototype` and into a separate
+	  // function in this helper module, we get a monomorphic property access
+	  // `NodeUtils.serializeOne` to get to the function and reduce pressure
+	  // on the megamorphic stub cache.
+	  // See https://github.com/fgnass/domino/pull/142 for more information.
+	  serializeOne: serializeOne,
+	  serializeChildren: serializeChildren,
+
+	  // Export util functions so that we can run extra test for them.
+	  // Note: we prefix function names with `ɵ`, similar to what we do
+	  // with internal functions in Angular packages.
+	  ɵescapeMatchingClosingTag: escapeMatchingClosingTag,
+	  ɵescapeClosingCommentTag: escapeClosingCommentTag,
+	  ɵescapeProcessingInstructionContent: escapeProcessingInstructionContent
+	};
+
+	var utils = requireUtils();
+	var NAMESPACE = utils.NAMESPACE;
+	var templateSerialize;
+
+	// The lookup tables below have no prototype, so that a tag name such as
+	// `constructor` or `toString` doesn't match an inherited property.
+	var hasRawContent = Object.assign(Object.create(null), {
+	  STYLE: true,
+	  SCRIPT: true,
+	  XMP: true,
+	  IFRAME: true,
+	  NOEMBED: true,
+	  NOSCRIPT: true,
+	  NOFRAMES: true,
+	  PLAINTEXT: true
+	});
+
+	var hasRawContentFallback = Object.assign(Object.create(null), {
+	  // Text in these fallback raw-content elements is inert for browser parsing,
+	  // but downstream SSR post-processing may reparse it without raw-text state.
+	  IFRAME: true,
+	  NOEMBED: true,
+	  NOSCRIPT: true,
+	  NOFRAMES: true
+	});
+
+	// HTML's *escapable raw text* elements (a.k.a. RCDATA). Unlike the raw-text
+	// elements above, their text content IS escaped for character references --
+	// but the element is still terminated only by its own closing tag. So any
+	// payload that we emit verbatim underneath one of them (comment data,
+	// processing-instruction data, or the serialization of a nested raw-content
+	// element) must have that closing tag escaped, or it breaks the element open.
+	// https://html.spec.whatwg.org/multipage/syntax.html#escapable-raw-text-elements
+	var hasEscapableRawContent = Object.assign(Object.create(null), {
+	  TEXTAREA: true,
+	  TITLE: true
+	});
+
+	var emptyElements = Object.assign(Object.create(null), {
+	  area: true,
+	  base: true,
+	  basefont: true,
+	  bgsound: true,
+	  br: true,
+	  col: true,
+	  embed: true,
+	  frame: true,
+	  hr: true,
+	  img: true,
+	  input: true,
+	  keygen: true,
+	  link: true,
+	  meta: true,
+	  param: true,
+	  source: true,
+	  track: true,
+	  wbr: true
+	});
+
+	const ESCAPE_REGEXP = /[&<>\u00A0]/g;
+	const ESCAPE_ATTR_REGEXP = /[&"<>\u00A0]/g;
+
+	function escape(s) {
+	  if (!ESCAPE_REGEXP.test(s)) {
+	    // nothing to do, fast path
+	    return s;
+	  }
+
+	  return s.replace(ESCAPE_REGEXP, (c) => {
+	    switch (c) {
+	      case "&":
+	        return "&amp;";
+	      case "<":
+	        return "&lt;";
+	      case ">":
+	        return "&gt;";
+	      case "\u00A0":
+	        return "&nbsp;";
+	    }
+	  });
+	}
+
+	function escapeAttr(s) {
+	  if (!ESCAPE_ATTR_REGEXP.test(s)) {
+	    // nothing to do, fast path
+	    return s;
+	  }
+
+	  return s.replace(ESCAPE_ATTR_REGEXP, (c) => {
+	    switch (c) {
+	      case "<":
+	        return "&lt;";
+	      case ">":
+	        return "&gt;";
+	      case "&":
+	        return "&amp;";
+	      case '"':
+	        return "&quot;";
+	      case "\u00A0":
+	        return "&nbsp;";
+	    }
+	  });
+	}
+
+	function attrname(a) {
+	  var ns = a.namespaceURI;
+	  if (!ns)
+	    return a.localName;
+	  if (ns === NAMESPACE.XML)
+	    return 'xml:' + a.localName;
+	  if (ns === NAMESPACE.XLINK)
+	    return 'xlink:' + a.localName;
+
+	  if (ns === NAMESPACE.XMLNS) {
+	    if (a.localName === 'xmlns') return 'xmlns';
+	    else return 'xmlns:' + a.localName;
+	  }
+	  return a.name;
+	}
+
+	function serializedTagName(node) {
+	  var ns = node.namespaceURI;
+	  // Reads `_localName` directly: `localName` is a megamorphic getter here.
+	  return (ns === NAMESPACE.HTML || ns === NAMESPACE.SVG || ns === NAMESPACE.MATHML)
+	    ? node._localName
+	    : node.tagName;
+	}
+
+	function fallbackRawContentTags(node) {
+	  const tags = [];
+	  while (node) {
+	    if (node.nodeType === 1 /*ELEMENT_NODE*/) {
+	      const tagname = serializedTagName(node);
+	      if (tagname &&
+	          (hasRawContentFallback[tagname.toUpperCase()] ||
+	           hasEscapableRawContent[tagname.toUpperCase()])) {
+	        tags.push(tagname);
+	      }
+	      node = node.parentNode;
+	    } else if (node.nodeType === 11 /*DOCUMENT_FRAGMENT_NODE*/ && node._host) {
+	      node = node._host;
+	    } else {
+	      node = node.parentNode;
+	    }
+	  }
+	  return tags;
+	}
+
+	/**
+	 * Whether a parser that re-reads our output may parse the content of `node`
+	 * as foreign (SVG or MathML) content.
+	 *
+	 * In foreign content, a parser reads the text of an HTML raw-text element such
+	 * as `<style>` as markup, so that text has to be escaped. Rather than track
+	 * where a parser leaves and re-enters foreign content, this conservatively
+	 * looks for any `svg` or `math` element around `node`, by the name that we
+	 * serialize, as `fallbackRawContentTags()` does for its tags. A detached
+	 * subtree is parsed in whatever namespace its root ends up in, so an SVG or
+	 * MathML root counts as well.
+	 */
+	function hasForeignAncestor(node) {
+	  var root = null;
+	  while (node) {
+	    if (node.nodeType === 1 /*ELEMENT_NODE*/) {
+	      if (isSvgOrMathTagName(serializedTagName(node))) return true;
+	      root = node;
+	      node = node.parentNode;
+	    } else if (node.nodeType === 11 /*DOCUMENT_FRAGMENT_NODE*/ && node._host) {
+	      node = node._host;
+	    } else {
+	      break;
+	    }
+	  }
+	  return root !== null &&
+	    (root.namespaceURI === NAMESPACE.SVG ||
+	     root.namespaceURI === NAMESPACE.MATHML);
+	}
+
+	// ASCII case-insensitive `svg` or `math`, as a parser reads the tag name,
+	// without allocating.
+	function isSvgOrMathTagName(name) {
+	  if (name.length === 3) {
+	    return (name.charCodeAt(0) | 32) === 115 &&
+	      (name.charCodeAt(1) | 32) === 118 &&
+	      (name.charCodeAt(2) | 32) === 103;
+	  }
+	  if (name.length === 4) {
+	    return (name.charCodeAt(0) | 32) === 109 &&
+	      (name.charCodeAt(1) | 32) === 97 &&
+	      (name.charCodeAt(2) | 32) === 116 &&
+	      (name.charCodeAt(3) | 32) === 104;
+	  }
+	  return false;
+	}
+
+	/**
+	 * Escapes matching closing tag in a raw text.
+	 *
+	 * For example, given `<style>#text(</style><script></script>)</style>`,
+	 * the parent tag would by "style" and the raw text is
+	 * "</style><script></script>". If we come across a matching closing tag
+	 * (in out case `</style>`) - replace `<` with `&lt;` to avoid unexpected
+	 * and unsafe behavior after de-serialization.
+	 */
+	function escapeMatchingClosingTag(rawText, parentTag) {
+	  const parentClosingTag = ('</' + parentTag).toLowerCase();
+	  if (!rawText.toLowerCase().includes(parentClosingTag)) {
+	    return rawText; // fast path
+	  }
+	  // Replace via String.prototype.replace so we don't have to reconcile
+	  // UTF-16 code-unit offsets (match.index) with code-point indexing
+	  // (`[...rawText]`). Astral characters (e.g. emoji) before the match
+	  // would otherwise shift the replacement and leave a real `</tag>`
+	  // break-out in the output.
+	  return rawText.replace(
+	    new RegExp(escapeRegExp(parentClosingTag), 'ig'),
+	    (m) => '&lt;' + m.slice(1)
+	  );
+	}
+
+	function escapeRegExp(text) {
+	  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	}
+
+	function escapeMatchingClosingTags(rawText, parentTag, ancestorTags) {
+	  let result = escapeMatchingClosingTag(rawText, parentTag);
+	  if (ancestorTags) {
+	    for (const ancestorTag of ancestorTags) {
+	      result = escapeMatchingClosingTag(result, ancestorTag);
+	    }
+	  }
+	  return result;
+	}
+
+	/**
+	 * Escapes the text of a fallback raw-content element `parent`, such as
+	 * <noscript>, while it keeps complete HTML comments.
+	 */
+	function escapeFallbackRawText(rawText, parent) {
+	  let commentStart = rawText.indexOf('<!--');
+	  if (commentStart === -1) {
+	    return escape(rawText); // fast path, no ancestor walk
+	  }
+
+	  const parentTag = parent.localName;
+	  const ancestorTags = fallbackRawContentTags(parent.parentNode);
+	  let result = '';
+	  let index = 0;
+
+	  while (index < rawText.length) {
+	    if (commentStart === -1) {
+	      result += escape(rawText.slice(index));
+	      break;
+	    }
+
+	    result += escape(rawText.slice(index, commentStart));
+
+	    const commentEnd = findCommentEnd(rawText, commentStart + 4);
+	    if (commentEnd === -1) {
+	      // An unterminated comment would stay open past the closing tag of the
+	      // element and swallow markup until a later `-->`, such as one in the
+	      // JSON of a <script>, which turns that raw text into live HTML.
+	      result += escape(rawText.slice(commentStart));
+	      break;
+	    }
+
+	    // A complete HTML comment remains inert if downstream tooling reparses
+	    // fallback raw text as normal HTML, so preserve its comment semantics.
+	    result += escapeMatchingClosingTags(rawText.slice(commentStart, commentEnd), parentTag, ancestorTags);
+	    index = commentEnd;
+	    commentStart = rawText.indexOf('<!--', index);
+	  }
+
+	  return result;
+	}
+
+	/** Whether `node` is a Text or CDATA node, which serializes without markup. */
+	function isTextOrCDataNode(node) {
+	  return node !== null &&
+	    (node.nodeType === 3 /*TEXT_NODE*/ || node.nodeType === 4 /*CDATA_SECTION_NODE*/);
+	}
+
+	/**
+	 * Concatenates the data of the run of Text and CDATA nodes that `kid` starts,
+	 * and sets `run.end` to the last node of the run.
+	 *
+	 * Fallback raw text is escaped a run at a time, because the parser sees one
+	 * byte stream: `#text('<!--</nosc')` followed by `#text('ript ...')` contains
+	 * `</noscript` in neither node, but their serialized bytes do, which
+	 * terminates the surrounding <noscript>. A split comment delimiter hides the
+	 * comment state the same way. Every other node type serializes into markup
+	 * that starts with `<` (`<tag`, `<!--`, `<?`, `<!DOCTYPE`) and `</tag` only
+	 * contains `<` at its first position, so a run of Text and CDATA nodes is the
+	 * largest span such a token can be synthesized across.
+	 */
+	function coalesceTextRun(kid, run) {
+	  var data = kid.data;
+	  var last = kid;
+	  for (var next = kid.nextSibling; isTextOrCDataNode(next); next = next.nextSibling) {
+	    last = next;
+	    data += next.data;
+	  }
+	  run.end = last;
+	  return data;
+	}
+
+	/**
+	 * Serializes the Text or CDATA node `kid` of `parent`.
+	 *
+	 * With a `run` cursor, it serializes the run of adjacent Text and CDATA nodes
+	 * that `kid` starts in a fallback raw-content element, such as <noscript>, as
+	 * one string, see `coalesceTextRun()`, and sets `run.end` to the last node of
+	 * the run, where `serializeChildren()` continues. Otherwise, `run.end` is left
+	 * `null`. `serializeOne()` passes `null`, to serialize `kid` alone.
+	 */
+	function serializeText(kid, parent, run) {
+	  var parenttag;
+	  if (parent.nodeType === 1 /*ELEMENT_NODE*/ &&
+	    parent.namespaceURI === NAMESPACE.HTML)
+	    parenttag = parent.tagName;
+	  else
+	    parenttag = '';
+
+	  if (!hasRawContent[parenttag]) return escape(kid.data);
+	  // Read as foreign content, raw text is parsed as normal text.
+	  if (hasForeignAncestor(parent)) return escape(kid.data);
+	  if (!hasRawContentFallback[parenttag]) return kid.data;
+
+	  // Preserve actual child element markup in fallback elements such as
+	  // <noscript>, but do not emit text-node payloads as raw HTML.
+	  // An only child, which is its own `_nextSibling` in the circular sibling
+	  // list, has no run to coalesce.
+	  if (run === null || kid._nextSibling === kid) {
+	    return escapeFallbackRawText(kid.data, parent);
+	  }
+	  return escapeFallbackRawText(coalesceTextRun(kid, run), parent);
+	}
+
+	/**
+	 * Returns the end of the comment whose content starts at `index`, or -1 if a
+	 * parser may not end it.
+	 *
+	 * `--!>` ends a comment in the data state, but a <script> around the element,
+	 * as DOM manipulation can create, reads it as script data, whose escaped
+	 * states only leave the comment at `-->` (or the abrupt `<!-->` and
+	 * `<!--->`): there, `<!--<script>--!>` keeps the <script> open past its end
+	 * tag. So a comment that `--!>` ends counts as unterminated.
+	 */
+	function findCommentEnd(rawText, index) {
+	  if (rawText.charAt(index) === '>')
+	    return index + 1;
+	  if (rawText.charAt(index) === '-' && rawText.charAt(index + 1) === '>')
+	    return index + 2;
+
+	  const match = CLOSING_COMMENT_REGEXP.exec(rawText.slice(index));
+	  return match !== null && match[0] === '-->' ? index + match.index + 3 : -1;
+	}
+
+	const CLOSING_COMMENT_REGEXP = /--!?>/;
+
+	/**
+	 * Escapes a comment content that abruptly closes the comment.
+	 *
+	 * A comment can not carry content that starts with `>` or `->`: the parser
+	 * closes the comment as soon as it comes across such a sequence right after
+	 * `<!--` (the "abrupt-closing-of-empty-comment" parse error). For example,
+	 * `#comment('><img src=x onerror=alert(1)>')` would otherwise serialize into
+	 * `<!--><img src=x onerror=alert(1)>-->`, which de-serializes into an empty
+	 * comment followed by a live `<img>` element. Escaping the leading `>` keeps
+	 * the content inside the comment, where it stays inert.
+	 */
+	function escapeAbruptClosingCommentTag(rawContent) {
+	  if (rawContent.startsWith('>')) {
+	    return '&gt;' + rawContent.slice(1);
+	  }
+	  if (rawContent.startsWith('->')) {
+	    return '-&gt;' + rawContent.slice(2);
+	  }
+	  return rawContent; // fast path
+	}
+
+	/**
+	 * Escapes closing comment tag in a comment content.
+	 *
+	 * For example, given `#comment('-->')`, the content of a comment would be
+	 * updated to `--&gt;` to avoid unexpected and unsafe behavior after
+	 * de-serialization. Content that abruptly closes an empty comment is
+	 * escaped as well, see `escapeAbruptClosingCommentTag()`.
+	 */
+	function escapeClosingCommentTag(rawContent) {
+	  const content = escapeAbruptClosingCommentTag(rawContent);
+	  if (!CLOSING_COMMENT_REGEXP.test(content)) {
+	    return content; // fast path
+	  }
+	  return content.replace(/(--\!?)>/g, '$1&gt;');
+	}
+
+	/**
+	 * Escapes processing instruction content by replacing `>` with `&gt`.
+	 */
+	function escapeProcessingInstructionContent(rawContent) {
+	  return rawContent.includes('>')
+	    ? rawContent.replaceAll('>', '&gt;')
+	    : rawContent;
+	}
+
+	function serializeChildren(parent, serialize) {
+	  if (parent._innerHTML) return parent._innerHTML;
+	  var kid = parent.firstChild;
+	  if (kid === null) return '';
+
+	  // Keep custom serializers, including the template serializer's content root.
+	  if (templateSerialize === undefined) {
+	    templateSerialize = requireHtmlelts().elements.HTMLTemplateElement.prototype.serialize;
+	  }
+	  var stack = [];
+	  var s = '';
+	  // The last node of the text run `serializeText()` serialized, if any.
+	  var run = { end: null };
+	  while (true) {
+	    if (kid === null) {
+	      if (stack.length === 0) return s;
+	      var frame = stack.pop();
+	      s = frame.output + serializeOne(frame.kid, frame.parent, s);
+	      parent = frame.parent;
+	      kid = frame.kid.nextSibling;
+	      continue;
+	    }
+
+	    var nodeType = kid.nodeType;
+	    var kidSerialize = nodeType === 1 ? kid.serialize : undefined;
+	    if (nodeType === 1 &&
+	        (kidSerialize === serialize ||
+	         (kidSerialize === templateSerialize && kid.content.serialize === serialize))) {
+	      var content = kidSerialize === templateSerialize ? kid.content : kid;
+	      if (!content._innerHTML && content.firstChild !== null &&
+	          !(kid.namespaceURI === NAMESPACE.HTML && emptyElements[serializedTagName(kid)])) {
+	        stack.push({kid: kid, parent: parent, output: s});
+	        s = '';
+	        parent = content;
+	        kid = content.firstChild;
+	        continue;
+	      }
+	      s += serializeOne(kid, parent, content._innerHTML || '');
+	    }
+	    else if (nodeType === 3 /*TEXT_NODE*/ || nodeType === 4 /*CDATA_SECTION_NODE*/) {
+	      s += serializeText(kid, parent, run);
+	      if (run.end !== null) {
+	        kid = run.end;
+	        run.end = null;
+	      }
+	    }
+	    else {
+	      s += serializeOne(kid, parent);
+	    }
+	    kid = kid.nextSibling;
+	  }
+	}
+
+	function serializeOne(kid, parent, children) {
+	  var s = '';
+	  switch(kid.nodeType) {
+	    case 1: //ELEMENT_NODE
+	      var ns = kid.namespaceURI;
+	      var html = ns === NAMESPACE.HTML;
+	      var tagname = serializedTagName(kid);
+
+	      s += '<' + tagname;
+
+	      for(var j = 0, k = kid._numattrs; j < k; j++) {
+	        var a = kid._attr(j);
+	        s += ' ' + attrname(a);
+	        if (a.value !== undefined) s += '="' + escapeAttr(a.value) + '"';
+	      }
+	      s += '>';
+
+	      if (!(html && emptyElements[tagname])) {
+	        var ss = children === undefined ? kid.serialize() : children;
+	        // If an element can have raw content, this content may
+	        // potentially require escaping to avoid XSS.
+	        var upperTag = tagname.toUpperCase();
+	        if (hasRawContent[upperTag] && !hasRawContentFallback[upperTag] && ss.includes('</')) {
+	          var escaped = escapeMatchingClosingTag(ss, tagname);
+	          const fallbackTags = fallbackRawContentTags(parent);
+	          for (const fallbackTag of fallbackTags) {
+	            escaped = escapeMatchingClosingTag(escaped, fallbackTag);
+	          }
+	          // Read as foreign content, the end tags that this escapes are real
+	          // ones of nested elements; read as raw text, they would end it. The
+	          // text in it is escaped already, so escape all of its markup instead.
+	          ss = escaped !== ss && hasForeignAncestor(kid) ?
+	            ss.replace(/</g, '&lt;') : escaped;
+	        }
+	        // Read as raw text, `<!--<script` puts a <script> in a state where its
+	        // end tag doesn't end it, so that it swallows the end tags of the
+	        // foreign elements around it.
+	        if (upperTag === 'SCRIPT' && ss.includes('<!--') && hasForeignAncestor(kid)) {
+	          ss = ss.replace(/</g, '&lt;');
+	        }
+	        // Serialize children and add end tag for all others
+	        s += ss;
+	        s += '</' + tagname + '>';
+	      }
+	      break;
+	    case 3: //TEXT_NODE
+	    case 4: //CDATA_SECTION_NODE
+	      s += serializeText(kid, parent, null);
+	      break;
+	    case 8: //COMMENT_NODE
+	      let commentData = escapeClosingCommentTag(kid.data);
+	      if (commentData.includes('</')) {
+	        const fallbackTags = fallbackRawContentTags(parent);
+	        for (const fallbackTag of fallbackTags) {
+	          commentData = escapeMatchingClosingTag(commentData, fallbackTag);
+	        }
+	      }
+	      s += '<!--' + commentData + '-->';
+	      break;
+	    case 7: //PROCESSING_INSTRUCTION_NODE
+	      let content = escapeProcessingInstructionContent(kid.data);
+	      if (content.includes('</')) {
+	        const fallbackTags = fallbackRawContentTags(parent);
+	        for (const fallbackTag of fallbackTags) {
+	          content = escapeMatchingClosingTag(content, fallbackTag);
+	        }
+	      }
+	      s += '<?' + kid.target + ' ' + content + '?>';
+	      break;
+	    case 10: //DOCUMENT_TYPE_NODE
+	      s += '<!DOCTYPE ' + kid.name + '>';
+	      break;
+	    default:
+	      utils.InvalidStateError();
+	  }
+	  return s;
+	}
+	return NodeUtils;
+}
+
+var Node_1;
+var hasRequiredNode;
+
+function requireNode () {
+	if (hasRequiredNode) return Node_1;
+	hasRequiredNode = 1;
+	Node_1 = Node;
+
+	var EventTarget = requireEventTarget();
+	var LinkedList = requireLinkedList();
+	var NodeUtils = requireNodeUtils();
+	var utils = requireUtils();
+
+	// All nodes have a nodeType and an ownerDocument.
+	// Once inserted, they also have a parentNode.
+	// This is an abstract class; all nodes in a document are instances
+	// of a subtype, so all the properties are defined by more specific
+	// constructors.
+	function Node() {
+	  EventTarget.call(this);
+	  this.parentNode = null;
+	  this._nextSibling = this._previousSibling = this;
+	  this._index = undefined;
+	}
+
+	var ELEMENT_NODE                = Node.ELEMENT_NODE = 1;
+	var ATTRIBUTE_NODE              = Node.ATTRIBUTE_NODE = 2;
+	var TEXT_NODE                   = Node.TEXT_NODE = 3;
+	var CDATA_SECTION_NODE          = Node.CDATA_SECTION_NODE = 4;
+	var ENTITY_REFERENCE_NODE       = Node.ENTITY_REFERENCE_NODE = 5;
+	var ENTITY_NODE                 = Node.ENTITY_NODE = 6;
+	var PROCESSING_INSTRUCTION_NODE = Node.PROCESSING_INSTRUCTION_NODE = 7;
+	var COMMENT_NODE                = Node.COMMENT_NODE = 8;
+	var DOCUMENT_NODE               = Node.DOCUMENT_NODE = 9;
+	var DOCUMENT_TYPE_NODE          = Node.DOCUMENT_TYPE_NODE = 10;
+	var DOCUMENT_FRAGMENT_NODE      = Node.DOCUMENT_FRAGMENT_NODE = 11;
+	var NOTATION_NODE               = Node.NOTATION_NODE = 12;
+
+	var DOCUMENT_POSITION_DISCONNECTED            = Node.DOCUMENT_POSITION_DISCONNECTED = 0x01;
+	var DOCUMENT_POSITION_PRECEDING               = Node.DOCUMENT_POSITION_PRECEDING = 0x02;
+	var DOCUMENT_POSITION_FOLLOWING               = Node.DOCUMENT_POSITION_FOLLOWING = 0x04;
+	var DOCUMENT_POSITION_CONTAINS                = Node.DOCUMENT_POSITION_CONTAINS = 0x08;
+	var DOCUMENT_POSITION_CONTAINED_BY            = Node.DOCUMENT_POSITION_CONTAINED_BY = 0x10;
+	var DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC = Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC = 0x20;
+
+	Node.prototype = Object.create(EventTarget.prototype, {
+
+	  // Node that are not inserted into the tree inherit a null parent
+
+	  // XXX: the baseURI attribute is defined by dom core, but
+	  // a correct implementation of it requires HTML features, so
+	  // we'll come back to this later.
+	  baseURI: { get: utils.nyi },
+
+	  parentElement: { get: function() {
+	    return (this.parentNode && this.parentNode.nodeType===ELEMENT_NODE) ? this.parentNode : null;
+	  }},
+
+	  hasChildNodes: { value: utils.shouldOverride },
+
+	  firstChild: { get: utils.shouldOverride },
+
+	  lastChild: { get: utils.shouldOverride },
+
+	  isConnected: {
+	    get: function () {
+	      let node = this;
+	      while (node != null) {
+	        if (node.nodeType === Node.DOCUMENT_NODE) {
+	          return true;
+	        }
+
+	        node = node.parentNode;
+	        if (node != null && node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
+	          node = node.host;
+	        }
+	      }
+	      return false;
+	    },
+	  },
+
+	  previousSibling: { get: function() {
+	    var parent = this.parentNode;
+	    if (!parent) return null;
+	    if (this === parent.firstChild) return null;
+	    return this._previousSibling;
+	  }},
+
+	  nextSibling: { get: function() {
+	    var parent = this.parentNode, next = this._nextSibling;
+	    if (!parent) return null;
+	    if (next === parent.firstChild) return null;
+	    return next;
+	  }},
+
+	  textContent: {
+	    // Should override for DocumentFragment/Element/Attr/Text/PI/Comment
+	    get: function() { return null; },
+	    set: function(v) { /* do nothing */ },
+	  },
+
+	  innerText: {
+	    // Should override for DocumentFragment/Element/Attr/Text/PI/Comment
+	    get: function() { return null; },
+	    set: function(v) { /* do nothing */ },
+	  },
+
+	  _countChildrenOfType: { value: function(type) {
+	    var sum = 0;
+	    for (var kid = this.firstChild; kid !== null; kid = kid.nextSibling) {
+	      if (kid.nodeType === type) sum++;
+	    }
+	    return sum;
+	  }},
+
+	  _ensureInsertValid: { value: function _ensureInsertValid(node, child, isPreinsert) {
+	    var parent = this, i, kid;
+	    if (!node.nodeType) throw new TypeError('not a node');
+	    // 1. If parent is not a Document, DocumentFragment, or Element
+	    // node, throw a HierarchyRequestError.
+	    switch (parent.nodeType) {
+	    case DOCUMENT_NODE:
+	    case DOCUMENT_FRAGMENT_NODE:
+	    case ELEMENT_NODE:
+	      break;
+	    default: utils.HierarchyRequestError();
+	    }
+	    // 2. If node is a host-including inclusive ancestor of parent,
+	    // throw a HierarchyRequestError.
+	    if (node.isAncestor(parent)) utils.HierarchyRequestError();
+	    // 3. If child is not null and its parent is not parent, then
+	    // throw a NotFoundError. (replaceChild omits the 'child is not null'
+	    // and throws a TypeError here if child is null.)
+	    if (child !== null || !isPreinsert) {
+	      if (child.parentNode !== parent) utils.NotFoundError();
+	    }
+	    // 4. If node is not a DocumentFragment, DocumentType, Element,
+	    // Text, ProcessingInstruction, or Comment node, throw a
+	    // HierarchyRequestError.
+	    switch (node.nodeType) {
+	    case DOCUMENT_FRAGMENT_NODE:
+	    case DOCUMENT_TYPE_NODE:
+	    case ELEMENT_NODE:
+	    case TEXT_NODE:
+	    case PROCESSING_INSTRUCTION_NODE:
+	    case COMMENT_NODE:
+	      break;
+	    default: utils.HierarchyRequestError();
+	    }
+	    // 5. If either node is a Text node and parent is a document, or
+	    // node is a doctype and parent is not a document, throw a
+	    // HierarchyRequestError.
+	    // 6. If parent is a document, and any of the statements below, switched
+	    // on node, are true, throw a HierarchyRequestError.
+	    if (parent.nodeType === DOCUMENT_NODE) {
+	      switch (node.nodeType) {
+	      case TEXT_NODE:
+	        utils.HierarchyRequestError();
+	        break;
+	      case DOCUMENT_FRAGMENT_NODE:
+	        // 6a1. If node has more than one element child or has a Text
+	        // node child.
+	        if (node._countChildrenOfType(TEXT_NODE) > 0)
+	          utils.HierarchyRequestError();
+	        switch (node._countChildrenOfType(ELEMENT_NODE)) {
+	        case 0:
+	          break;
+	        case 1:
+	          // 6a2. Otherwise, if node has one element child and either
+	          // parent has an element child, child is a doctype, or child
+	          // is not null and a doctype is following child. [preinsert]
+	          // 6a2. Otherwise, if node has one element child and either
+	          // parent has an element child that is not child or a
+	          // doctype is following child. [replaceWith]
+	          if (child !== null /* always true here for replaceWith */) {
+	            if (isPreinsert && child.nodeType === DOCUMENT_TYPE_NODE)
+	              utils.HierarchyRequestError();
+	            for (kid = child.nextSibling; kid !== null; kid = kid.nextSibling) {
+	              if (kid.nodeType === DOCUMENT_TYPE_NODE)
+	                utils.HierarchyRequestError();
+	            }
+	          }
+	          i = parent._countChildrenOfType(ELEMENT_NODE);
+	          if (isPreinsert) {
+	            // "parent has an element child"
+	            if (i > 0)
+	              utils.HierarchyRequestError();
+	          } else {
+	            // "parent has an element child that is not child"
+	            if (i > 1 || (i === 1 && child.nodeType !== ELEMENT_NODE))
+	              utils.HierarchyRequestError();
+	          }
+	          break;
+	        default: // 6a1, continued. (more than one Element child)
+	          utils.HierarchyRequestError();
+	        }
+	        break;
+	      case ELEMENT_NODE:
+	        // 6b. parent has an element child, child is a doctype, or
+	        // child is not null and a doctype is following child. [preinsert]
+	        // 6b. parent has an element child that is not child or a
+	        // doctype is following child. [replaceWith]
+	        if (child !== null /* always true here for replaceWith */) {
+	          if (isPreinsert && child.nodeType === DOCUMENT_TYPE_NODE)
+	            utils.HierarchyRequestError();
+	          for (kid = child.nextSibling; kid !== null; kid = kid.nextSibling) {
+	            if (kid.nodeType === DOCUMENT_TYPE_NODE)
+	              utils.HierarchyRequestError();
+	          }
+	        }
+	        i = parent._countChildrenOfType(ELEMENT_NODE);
+	        if (isPreinsert) {
+	          // "parent has an element child"
+	          if (i > 0)
+	            utils.HierarchyRequestError();
+	        } else {
+	          // "parent has an element child that is not child"
+	          if (i > 1 || (i === 1 && child.nodeType !== ELEMENT_NODE))
+	            utils.HierarchyRequestError();
+	        }
+	        break;
+	      case DOCUMENT_TYPE_NODE:
+	        // 6c. parent has a doctype child, child is non-null and an
+	        // element is preceding child, or child is null and parent has
+	        // an element child. [preinsert]
+	        // 6c. parent has a doctype child that is not child, or an
+	        // element is preceding child. [replaceWith]
+	        if (child === null) {
+	          if (parent._countChildrenOfType(ELEMENT_NODE))
+	            utils.HierarchyRequestError();
+	        } else {
+	          // child is always non-null for [replaceWith] case
+	          for (kid = parent.firstChild; kid !== null; kid = kid.nextSibling) {
+	            if (kid === child) break;
+	            if (kid.nodeType === ELEMENT_NODE)
+	              utils.HierarchyRequestError();
+	          }
+	        }
+	        i = parent._countChildrenOfType(DOCUMENT_TYPE_NODE);
+	        if (isPreinsert) {
+	          // "parent has an doctype child"
+	          if (i > 0)
+	            utils.HierarchyRequestError();
+	        } else {
+	          // "parent has an doctype child that is not child"
+	          if (i > 1 || (i === 1 && child.nodeType !== DOCUMENT_TYPE_NODE))
+	            utils.HierarchyRequestError();
+	        }
+	        break;
+	      }
+	    } else {
+	      // 5, continued: (parent is not a document)
+	      if (node.nodeType === DOCUMENT_TYPE_NODE) utils.HierarchyRequestError();
+	    }
+	  }},
+
+	  insertBefore: { value: function insertBefore(node, child) {
+	    var parent = this;
+	    // 1. Ensure pre-insertion validity
+	    parent._ensureInsertValid(node, child, true);
+	    // 2. Let reference child be child.
+	    var refChild = child;
+	    // 3. If reference child is node, set it to node's next sibling
+	    if (refChild === node) { refChild = node.nextSibling; }
+	    // 4. Adopt node into parent's node document.
+	    parent.doc.adoptNode(node);
+	    // 5. Insert node into parent before reference child.
+	    node._insertOrReplace(parent, refChild, false);
+	    // 6. Return node
+	    return node;
+	  }},
+
+
+	  appendChild: { value: function(child) {
+	    // This invokes _appendChild after doing validity checks.
+	    return this.insertBefore(child, null);
+	  }},
+
+	  _appendChild: { value: function(child) {
+	    child._insertOrReplace(this, null, false);
+	  }},
+
+	  removeChild: { value: function removeChild(child) {
+	    var parent = this;
+	    if (!child.nodeType) throw new TypeError('not a node');
+	    if (child.parentNode !== parent) utils.NotFoundError();
+	    child.remove();
+	    return child;
+	  }},
+
+	  // To replace a `child` with `node` within a `parent` (this)
+	  replaceChild: { value: function replaceChild(node, child) {
+	    var parent = this;
+	    // Ensure validity (slight differences from pre-insertion check)
+	    parent._ensureInsertValid(node, child, false);
+	    // Adopt node into parent's node document.
+	    if (node.doc !== parent.doc) {
+	      // XXX adoptNode has side-effect of removing node from its parent
+	      // and generating a mutation event, thus causing the _insertOrReplace
+	      // to generate two deletes and an insert instead of a 'move'
+	      // event.  It looks like the new MutationObserver stuff avoids
+	      // this problem, but for now let's only adopt (ie, remove `node`
+	      // from its parent) here if we need to.
+	      parent.doc.adoptNode(node);
+	    }
+	    // Do the replace.
+	    node._insertOrReplace(parent, child, true);
+	    return child;
+	  }},
+
+	  // See: http://ejohn.org/blog/comparing-document-position/
+	  contains: { value: function contains(node) {
+	    if (node === null) { return false; }
+	    if (this === node) { return true; /* inclusive descendant */ }
+	    /* jshint bitwise: false */
+	    return (this.compareDocumentPosition(node) &
+	            DOCUMENT_POSITION_CONTAINED_BY) !== 0;
+	  }},
+
+	  compareDocumentPosition: { value: function compareDocumentPosition(that){
+	    // Basic algorithm for finding the relative position of two nodes.
+	    // Make a list the ancestors of each node, starting with the
+	    // document element and proceeding down to the nodes themselves.
+	    // Then, loop through the lists, looking for the first element
+	    // that differs.  The order of those two elements give the
+	    // order of their descendant nodes.  Or, if one list is a prefix
+	    // of the other one, then that node contains the other.
+
+	    if (this === that) return 0;
+
+	    // If they're not owned by the same document or if one is rooted
+	    // and one is not, then they're disconnected.
+	    if (this.doc !== that.doc ||
+	      this.rooted !== that.rooted)
+	      return (DOCUMENT_POSITION_DISCONNECTED +
+	          DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC);
+
+	    // Get arrays of ancestors for this and that
+	    var these = [], those = [];
+	    for(var n = this; n !== null; n = n.parentNode) these.push(n);
+	    for(n = that; n !== null; n = n.parentNode) those.push(n);
+	    these.reverse();  // So we start with the outermost
+	    those.reverse();
+
+	    if (these[0] !== those[0]) // No common ancestor
+	      return (DOCUMENT_POSITION_DISCONNECTED +
+	          DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC);
+
+	    n = Math.min(these.length, those.length);
+	    for(var i = 1; i < n; i++) {
+	      if (these[i] !== those[i]) {
+	        // We found two different ancestors, so compare
+	        // their positions
+	        if (these[i].index < those[i].index)
+	          return DOCUMENT_POSITION_FOLLOWING;
+	        else
+	          return DOCUMENT_POSITION_PRECEDING;
+	      }
+	    }
+
+	    // If we get to here, then one of the nodes (the one with the
+	    // shorter list of ancestors) contains the other one.
+	    if (these.length < those.length)
+	      return (DOCUMENT_POSITION_FOLLOWING +
+	          DOCUMENT_POSITION_CONTAINED_BY);
+	    else
+	      return (DOCUMENT_POSITION_PRECEDING +
+	          DOCUMENT_POSITION_CONTAINS);
+	  }},
+
+	  isSameNode: {value : function isSameNode(node) {
+	    return this === node;
+	  }},
+
+
+	  // This method implements the generic parts of node equality testing
+	  // and defers to the (non-recursive) type-specific isEqual() method
+	  // defined by subclasses
+	  isEqualNode: { value: function isEqualNode(node) {
+	    if (!node) return false;
+	    if (node.nodeType !== this.nodeType) return false;
+
+	    // Check type-specific properties for equality
+	    if (!this.isEqual(node)) return false;
+
+	    // Now check children for number and equality
+	    for (var c1 = this.firstChild, c2 = node.firstChild;
+	         c1 && c2;
+	         c1 = c1.nextSibling, c2 = c2.nextSibling) {
+	      if (!c1.isEqualNode(c2)) return false;
+	    }
+	    return c1 === null && c2 === null;
+	  }},
+
+	  // This method delegates shallow cloning to a clone() method
+	  // that each concrete subclass must implement
+	  cloneNode: { value: function(deep) {
+	    // Clone this node
+	    var clone = this.clone();
+
+	    // Handle the recursive case if necessary
+	    if (deep) {
+	      for (var kid = this.firstChild; kid !== null; kid = kid.nextSibling) {
+	        clone._appendChild(kid.cloneNode(true));
+	      }
+	    }
+
+	    return clone;
+	  }},
+
+	  lookupPrefix: { value: function lookupPrefix(ns) {
+	    var e;
+	    if (ns === '' || ns === null || ns === undefined) return null;
+	    switch(this.nodeType) {
+	    case ELEMENT_NODE:
+	      return this._lookupNamespacePrefix(ns, this);
+	    case DOCUMENT_NODE:
+	      e = this.documentElement;
+	      return e ? e.lookupPrefix(ns) : null;
+	    case ENTITY_NODE:
+	    case NOTATION_NODE:
+	    case DOCUMENT_FRAGMENT_NODE:
+	    case DOCUMENT_TYPE_NODE:
+	      return null;
+	    case ATTRIBUTE_NODE:
+	      e = this.ownerElement;
+	      return e ? e.lookupPrefix(ns) : null;
+	    default:
+	      e = this.parentElement;
+	      return e ? e.lookupPrefix(ns) : null;
+	    }
+	  }},
+
+
+	  lookupNamespaceURI: {value: function lookupNamespaceURI(prefix) {
+	    if (prefix === '' || prefix === undefined) { prefix = null; }
+	    var e;
+	    switch(this.nodeType) {
+	    case ELEMENT_NODE:
+	      return utils.shouldOverride();
+	    case DOCUMENT_NODE:
+	      e = this.documentElement;
+	      return e ? e.lookupNamespaceURI(prefix) : null;
+	    case ENTITY_NODE:
+	    case NOTATION_NODE:
+	    case DOCUMENT_TYPE_NODE:
+	    case DOCUMENT_FRAGMENT_NODE:
+	      return null;
+	    case ATTRIBUTE_NODE:
+	      e = this.ownerElement;
+	      return e ? e.lookupNamespaceURI(prefix) : null;
+	    default:
+	      e = this.parentElement;
+	      return e ? e.lookupNamespaceURI(prefix) : null;
+	    }
+	  }},
+
+	  isDefaultNamespace: { value: function isDefaultNamespace(ns) {
+	    if (ns === '' || ns === undefined) { ns = null; }
+	    var defaultNamespace = this.lookupNamespaceURI(null);
+	    return (defaultNamespace === ns);
+	  }},
+
+	  // Utility methods for nodes.  Not part of the DOM
+
+	  // Return the index of this node in its parent.
+	  // Throw if no parent, or if this node is not a child of its parent
+	  index: { get: function() {
+	    var parent = this.parentNode;
+	    if (this === parent.firstChild) return 0; // fast case
+	    var kids = parent.childNodes;
+	    if (this._index === undefined || kids[this._index] !== this) {
+	      // Ensure that we don't have an O(N^2) blowup if none of the
+	      // kids have defined indices yet and we're traversing via
+	      // nextSibling or previousSibling
+	      for (var i=0; i<kids.length; i++) {
+	        kids[i]._index = i;
+	      }
+	      utils.assert(kids[this._index] === this);
+	    }
+	    return this._index;
+	  }},
+
+	  // Return true if this node is equal to or is an ancestor of that node
+	  // Note that nodes are considered to be ancestors of themselves
+	  isAncestor: { value: function(that) {
+	    // If they belong to different documents, then they're unrelated.
+	    if (this.doc !== that.doc) return false;
+	    // If one is rooted and one isn't then they're not related
+	    if (this.rooted !== that.rooted) return false;
+
+	    // Otherwise check by traversing the parentNode chain
+	    for(var e = that; e; e = e.parentNode) {
+	      if (e === this) return true;
+	    }
+	    return false;
+	  }},
+
+	  // DOMINO Changed the behavior to conform with the specs. See:
+	  // https://groups.google.com/d/topic/mozilla.dev.platform/77sIYcpdDmc/discussion
+	  ensureSameDoc: { value: function(that) {
+	    if (that.ownerDocument === null) {
+	      that.ownerDocument = this.doc;
+	    }
+	    else if(that.ownerDocument !== this.doc) {
+	      utils.WrongDocumentError();
+	    }
+	  }},
+
+	  removeChildren: { value: utils.shouldOverride },
+
+	  // Insert this node as a child of parent before the specified child,
+	  // or insert as the last child of parent if specified child is null,
+	  // or replace the specified child with this node, firing mutation events as
+	  // necessary
+	  _insertOrReplace: { value: function _insertOrReplace(parent, before, isReplace) {
+	    var child = this, before_index, i;
+
+	    if (child.nodeType === DOCUMENT_FRAGMENT_NODE && child.rooted) {
+	      utils.HierarchyRequestError();
+	    }
+
+	    /* Ensure index of `before` is cached before we (possibly) remove it. */
+	    if (parent._childNodes) {
+	      before_index = (before === null) ? parent._childNodes.length :
+	        before.index; /* ensure _index is cached */
+
+	      // If we are already a child of the specified parent, then
+	      // the index may have to be adjusted.
+	      if (child.parentNode === parent) {
+	        var child_index = child.index;
+	        // If the child is before the spot it is to be inserted at,
+	        // then when it is removed, the index of that spot will be
+	        // reduced.
+	        if (child_index < before_index) {
+	          before_index--;
+	        }
+	      }
+	    }
+
+	    // Delete the old child
+	    if (isReplace) {
+	      if (before.rooted) before.doc.mutateRemove(before);
+	      before.parentNode = null;
+	    }
+
+	    var n = before;
+	    if (n === null) { n = parent.firstChild; }
+
+	    // If both the child and the parent are rooted, then we want to
+	    // transplant the child without uprooting and rerooting it.
+	    var bothRooted = child.rooted && parent.rooted;
+	    if (child.nodeType === DOCUMENT_FRAGMENT_NODE) {
+	      var spliceArgs = [0, isReplace ? 1 : 0], next;
+	      for (var kid = child.firstChild; kid !== null; kid = next) {
+	        next = kid.nextSibling;
+	        spliceArgs.push(kid);
+	        kid.parentNode = parent;
+	      }
+	      var len = spliceArgs.length;
+	      // Add all nodes to the new parent, overwriting the old child
+	      if (isReplace) {
+	        LinkedList.replace(n, len > 2 ? spliceArgs[2] : null);
+	      } else if (len > 2 && n !== null) {
+	        LinkedList.insertBefore(spliceArgs[2], n);
+	      }
+	      if (parent._childNodes) {
+	        spliceArgs[0] = (before === null) ?
+	          parent._childNodes.length : before._index;
+	        parent._childNodes.splice.apply(parent._childNodes, spliceArgs);
+	        for (i=2; i<len; i++) {
+	          spliceArgs[i]._index = spliceArgs[0] + (i - 2);
+	        }
+	      } else if (parent._firstChild === before) {
+	        if (len > 2) {
+	          parent._firstChild = spliceArgs[2];
+	        } else if (isReplace) {
+	          parent._firstChild = null;
+	        }
+	      }
+	      // Remove all nodes from the document fragment
+	      if (child._childNodes) {
+	        child._childNodes.length = 0;
+	      } else {
+	        child._firstChild = null;
+	      }
+	      // Call the mutation handlers
+	      // Use spliceArgs since the original array has been destroyed. The
+	      // liveness guarantee requires us to clone the array so that
+	      // references to the childNodes of the DocumentFragment will be empty
+	      // when the insertion handlers are called.
+	      if (parent.rooted) {
+	        parent.modify();
+	        for (i = 2; i < len; i++) {
+	          parent.doc.mutateInsert(spliceArgs[i]);
+	        }
+	      }
+	    } else {
+	      if (before === child) { return; }
+	      if (bothRooted) {
+	        // Remove the child from its current position in the tree
+	        // without calling remove(), since we don't want to uproot it.
+	        child._remove();
+	      } else if (child.parentNode) {
+	        child.remove();
+	      }
+
+	      // Insert it as a child of its new parent
+	      child.parentNode = parent;
+	      if (isReplace) {
+	        LinkedList.replace(n, child);
+	        if (parent._childNodes) {
+	          child._index = before_index;
+	          parent._childNodes[before_index] = child;
+	        } else if (parent._firstChild === before) {
+	          parent._firstChild = child;
+	        }
+	      } else {
+	        if (n !== null) {
+	          LinkedList.insertBefore(child, n);
+	        }
+	        if (parent._childNodes) {
+	          child._index = before_index;
+	          parent._childNodes.splice(before_index, 0, child);
+	        } else if (parent._firstChild === before) {
+	          parent._firstChild = child;
+	        }
+	      }
+	      if (bothRooted) {
+	        parent.modify();
+	        // Generate a move mutation event
+	        parent.doc.mutateMove(child);
+	      } else if (parent.rooted) {
+	        parent.modify();
+	        parent.doc.mutateInsert(child);
+	      }
+	    }
+	  }},
+
+
+	  // Return the lastModTime value for this node. (For use as a
+	  // cache invalidation mechanism. If the node does not already
+	  // have one, initialize it from the owner document's modclock
+	  // property. (Note that modclock does not return the actual
+	  // time; it is simply a counter incremented on each document
+	  // modification)
+	  lastModTime: { get: function() {
+	    if (!this._lastModTime) {
+	      this._lastModTime = this.doc.modclock;
+	    }
+	    return this._lastModTime;
+	  }},
+
+	  // Increment the owner document's modclock and use the new
+	  // value to update the lastModTime value for this node and
+	  // all of its ancestors. Nodes that have never had their
+	  // lastModTime value queried do not need to have a
+	  // lastModTime property set on them since there is no
+	  // previously queried value to ever compare the new value
+	  // against, so only update nodes that already have a
+	  // _lastModTime property.
+	  modify: { value: function() {
+	    if (this.doc.modclock) { // Skip while doc.modclock == 0
+	      var time = ++this.doc.modclock;
+	      for(var n = this; n; n = n.parentElement) {
+	        if (n._lastModTime) {
+	          n._lastModTime = time;
+	        }
+	      }
+	    }
+	  }},
+
+	  // This attribute is not part of the DOM but is quite helpful.
+	  // It returns the document with which a node is associated.  Usually
+	  // this is the ownerDocument. But ownerDocument is null for the
+	  // document object itself, so this is a handy way to get the document
+	  // regardless of the node type
+	  doc: { get: function() {
+	    return this.ownerDocument || this;
+	  }},
+
+
+	  // If the node has a nid (node id), then it is rooted in a document
+	  rooted: { get: function() {
+	    return !!this._nid;
+	  }},
+
+	  normalize: { value: function() {
+	    var next;
+	    for (var child=this.firstChild; child !== null; child=next) {
+	      next = child.nextSibling;
+
+	      if (child.normalize) {
+	        child.normalize();
+	      }
+
+	      if (child.nodeType !== Node.TEXT_NODE) {
+	        continue;
+	      }
+
+	      if (child.nodeValue === "") {
+	        this.removeChild(child);
+	        continue;
+	      }
+
+	      var prevChild = child.previousSibling;
+	      if (prevChild === null) {
+	        continue;
+	      } else if (prevChild.nodeType === Node.TEXT_NODE) {
+	        // merge this with previous and remove the child
+	        prevChild.appendData(child.nodeValue);
+	        this.removeChild(child);
+	      }
+	    }
+	  }},
+
+	  // Convert the children of a node to an HTML string.
+	  // This is used by the innerHTML getter
+	  // The serialization spec is at:
+	  // http://www.whatwg.org/specs/web-apps/current-work/multipage/the-end.html#serializing-html-fragments
+	  //
+	  // The serialization logic is intentionally implemented in a separate
+	  // `NodeUtils` helper instead of the more obvious choice of a private
+	  // `_serializeOne()` method on the `Node.prototype` in order to avoid
+	  // the megamorphic `this._serializeOne` property access, which reduces
+	  // performance unnecessarily. If you need specialized behavior for a
+	  // certain subclass, you'll need to implement that in `NodeUtils`.
+	  // See https://github.com/fgnass/domino/pull/142 for more information.
+	  serialize: { value: function() {
+	    return NodeUtils.serializeChildren(this, Node.prototype.serialize);
+	  }},
+
+	  // Non-standard, but often useful for debugging.
+	  outerHTML: {
+	    get: function() {
+	      return NodeUtils.serializeOne(this, { nodeType: 0 });
+	    },
+	    set: utils.nyi,
+	  },
+
+	  // mirror node type properties in the prototype, so they are present
+	  // in instances of Node (and subclasses)
+	  ELEMENT_NODE:                { value: ELEMENT_NODE },
+	  ATTRIBUTE_NODE:              { value: ATTRIBUTE_NODE },
+	  TEXT_NODE:                   { value: TEXT_NODE },
+	  CDATA_SECTION_NODE:          { value: CDATA_SECTION_NODE },
+	  ENTITY_REFERENCE_NODE:       { value: ENTITY_REFERENCE_NODE },
+	  ENTITY_NODE:                 { value: ENTITY_NODE },
+	  PROCESSING_INSTRUCTION_NODE: { value: PROCESSING_INSTRUCTION_NODE },
+	  COMMENT_NODE:                { value: COMMENT_NODE },
+	  DOCUMENT_NODE:               { value: DOCUMENT_NODE },
+	  DOCUMENT_TYPE_NODE:          { value: DOCUMENT_TYPE_NODE },
+	  DOCUMENT_FRAGMENT_NODE:      { value: DOCUMENT_FRAGMENT_NODE },
+	  NOTATION_NODE:               { value: NOTATION_NODE },
+
+	  DOCUMENT_POSITION_DISCONNECTED: { value: DOCUMENT_POSITION_DISCONNECTED },
+	  DOCUMENT_POSITION_PRECEDING:    { value: DOCUMENT_POSITION_PRECEDING },
+	  DOCUMENT_POSITION_FOLLOWING:    { value: DOCUMENT_POSITION_FOLLOWING },
+	  DOCUMENT_POSITION_CONTAINS:     { value: DOCUMENT_POSITION_CONTAINS },
+	  DOCUMENT_POSITION_CONTAINED_BY: { value: DOCUMENT_POSITION_CONTAINED_BY },
+	  DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC: { value: DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC },
+	});
+	return Node_1;
 }
 
 var Leaf_1;
@@ -6075,2477 +9683,6 @@ function requireNodeIterator () {
 	return NodeIterator_1;
 }
 
-var URL_1;
-var hasRequiredURL;
-
-function requireURL () {
-	if (hasRequiredURL) return URL_1;
-	hasRequiredURL = 1;
-	URL_1 = URL;
-
-	function URL(url) {
-	  if (!url) return Object.create(URL.prototype);
-	  // Can't use String.trim() since it defines whitespace differently than HTML
-	  this.url = url.replace(/^[ \t\n\r\f]+|[ \t\n\r\f]+$/g, "");
-
-	  // See http://tools.ietf.org/html/rfc3986#appendix-B
-	  // and https://url.spec.whatwg.org/#parsing
-	  var match = URL.pattern.exec(this.url);
-	  if (match) {
-	    if (match[2]) this.scheme = match[2];
-	    if (match[4]) {
-	      // parse username/password
-	      var userinfo = match[4].match(URL.userinfoPattern);
-	      if (userinfo) {
-	        this.username = userinfo[1];
-	        this.password = userinfo[3];
-	        match[4] = match[4].substring(userinfo[0].length);
-	      }
-	      if (match[4].match(URL.portPattern)) {
-	        var pos = match[4].lastIndexOf(':');
-	        this.host = match[4].substring(0, pos);
-	        this.port = match[4].substring(pos+1);
-	      }
-	      else {
-	        this.host = match[4];
-	      }
-	    }
-	    if (match[5]) this.path = match[5];
-	    if (match[6]) this.query = match[7];
-	    if (match[8]) this.fragment = match[9];
-	  }
-	}
-
-	URL.pattern = /^(([^:\/?#]+):)?(\/\/([^\/?#]*))?([^?#]*)(\?([^#]*))?(#(.*))?$/;
-	URL.userinfoPattern = /^([^@:]*)(:([^@]*))?@/;
-	URL.portPattern = /:\d+$/;
-	URL.authorityPattern = /^[^:\/?#]+:\/\//;
-	URL.hierarchyPattern = /^[^:\/?#]+:\//;
-
-	// Return a percentEncoded version of s.
-	// S should be a single-character string
-	// XXX: needs to do utf-8 encoding?
-	URL.percentEncode = function percentEncode(s) {
-	  var c = s.charCodeAt(0);
-	  if (c < 256) return "%" + c.toString(16);
-	  else throw Error("can't percent-encode codepoints > 255 yet");
-	};
-
-	URL.prototype = {
-	  constructor: URL,
-
-	  // XXX: not sure if this is the precise definition of absolute
-	  isAbsolute: function() { return !!this.scheme; },
-	  isAuthorityBased: function() {
-	    return URL.authorityPattern.test(this.url);
-	  },
-	  isHierarchical: function() {
-	    return URL.hierarchyPattern.test(this.url);
-	  },
-
-	  toString: function() {
-	    var s = "";
-	    if (this.scheme !== undefined) s += this.scheme + ":";
-	    if (this.isAbsolute()) {
-	      s += '//';
-	      if (this.username || this.password) {
-	        s += this.username || '';
-	        if (this.password) {
-	          s += ':' + this.password;
-	        }
-	        s += '@';
-	      }
-	      if (this.host) {
-	        s += this.host;
-	      }
-	    }
-	    if (this.port !== undefined) s += ":" + this.port;
-	    if (this.path !== undefined) s += this.path;
-	    if (this.query !== undefined) s += "?" + this.query;
-	    if (this.fragment !== undefined) s += "#" + this.fragment;
-	    return s;
-	  },
-
-	  // See: http://tools.ietf.org/html/rfc3986#section-5.2
-	  // and https://url.spec.whatwg.org/#constructors
-	  resolve: function(relative) {
-	    var base = this;           // The base url we're resolving against
-	    var r = new URL(relative); // The relative reference url to resolve
-	    var t = new URL();         // The absolute target url we will return
-
-	    if (r.scheme !== undefined) {
-	      t.scheme = r.scheme;
-	      t.username = r.username;
-	      t.password = r.password;
-	      t.host = r.host;
-	      t.port = r.port;
-	      t.path = remove_dot_segments(r.path);
-	      t.query = r.query;
-	    }
-	    else {
-	      t.scheme = base.scheme;
-	      if (r.host !== undefined) {
-	        t.username = r.username;
-	        t.password = r.password;
-	        t.host = r.host;
-	        t.port = r.port;
-	        t.path = remove_dot_segments(r.path);
-	        t.query = r.query;
-	      }
-	      else {
-	        t.username = base.username;
-	        t.password = base.password;
-	        t.host = base.host;
-	        t.port = base.port;
-	        if (!r.path) { // undefined or empty
-	          t.path = base.path;
-	          if (r.query !== undefined)
-	            t.query = r.query;
-	          else
-	            t.query = base.query;
-	        }
-	        else {
-	          if (r.path.charAt(0) === "/") {
-	            t.path = remove_dot_segments(r.path);
-	          }
-	          else {
-	            t.path = merge(base.path, r.path);
-	            t.path = remove_dot_segments(t.path);
-	          }
-	          t.query = r.query;
-	        }
-	      }
-	    }
-	    t.fragment = r.fragment;
-
-	    return t.toString();
-
-
-	    function merge(basepath, refpath) {
-	      if (base.host !== undefined && !base.path)
-	        return "/" + refpath;
-
-	      var lastslash = basepath.lastIndexOf("/");
-	      if (lastslash === -1)
-	        return refpath;
-	      else
-	        return basepath.substring(0, lastslash+1) + refpath;
-	    }
-
-	    function remove_dot_segments(path) {
-	      if (!path) return path; // For "" or undefined
-
-	      var output = "";
-	      while(path.length > 0) {
-	        if (path === "." || path === "..") {
-	          path = "";
-	          break;
-	        }
-
-	        var twochars = path.substring(0,2);
-	        var threechars = path.substring(0,3);
-	        var fourchars = path.substring(0,4);
-	        if (threechars === "../") {
-	          path = path.substring(3);
-	        }
-	        else if (twochars === "./") {
-	          path = path.substring(2);
-	        }
-	        else if (threechars === "/./") {
-	          path = "/" + path.substring(3);
-	        }
-	        else if (twochars === "/." && path.length === 2) {
-	          path = "/";
-	        }
-	        else if (fourchars === "/../" ||
-	             (threechars === "/.." && path.length === 3)) {
-	          path = "/" + path.substring(4);
-
-	          output = output.replace(/\/?[^\/]*$/, "");
-	        }
-	        else {
-	          var segment = path.match(/(\/?([^\/]*))/)[0];
-	          output += segment;
-	          path = path.substring(segment.length);
-	        }
-	      }
-
-	      return output;
-	    }
-	  },
-	};
-	return URL_1;
-}
-
-var CustomEvent_1;
-var hasRequiredCustomEvent;
-
-function requireCustomEvent () {
-	if (hasRequiredCustomEvent) return CustomEvent_1;
-	hasRequiredCustomEvent = 1;
-	CustomEvent_1 = CustomEvent;
-
-	var Event = requireEvent();
-
-	function CustomEvent(type, dictionary) {
-	  // Just use the superclass constructor to initialize
-	  Event.call(this, type, dictionary);
-	}
-	CustomEvent.prototype = Object.create(Event.prototype, {
-	  constructor: { value: CustomEvent }
-	});
-	return CustomEvent_1;
-}
-
-var events;
-var hasRequiredEvents;
-
-function requireEvents () {
-	if (hasRequiredEvents) return events;
-	hasRequiredEvents = 1;
-	events = {
-	  Event: requireEvent(),
-	  UIEvent: requireUIEvent(),
-	  MouseEvent: requireMouseEvent(),
-	  CustomEvent: requireCustomEvent()
-	};
-	return events;
-}
-
-var htmlelts = {};
-
-var style_parser = {};
-
-var hasRequiredStyle_parser;
-
-function requireStyle_parser () {
-	if (hasRequiredStyle_parser) return style_parser;
-	hasRequiredStyle_parser = 1;
-	/**
-	 * @license
-	 * Copyright Google LLC All Rights Reserved.
-	 *
-	 * Use of this source code is governed by an MIT-style license that can be
-	 * found in the LICENSE file at https://angular.io/license
-	 */
-
-	// The below is a compiled copy of https://github.com/angular/angular/blob/92e41e9cb417223d9888a4c23b4c0e73188f87d0/packages/compiler/src/render3/view/style_parser.ts
-
-	Object.defineProperty(style_parser, "__esModule", { value: true });
-	style_parser.hyphenate = style_parser.parse = void 0;
-	/**
-	 * Parses string representation of a style and converts it into object literal.
-	 *
-	 * @param value string representation of style as used in the `style` attribute in HTML.
-	 *   Example: `color: red; height: auto`.
-	 * @returns An array of style property name and value pairs, e.g. `['color', 'red', 'height',
-	 * 'auto']`
-	 */
-	function parse(value) {
-	  // we use a string array here instead of a string map
-	  // because a string-map is not guaranteed to retain the
-	  // order of the entries whereas a string array can be
-	  // constructed in a [key, value, key, value] format.
-	  const styles = [];
-	  let i = 0;
-	  let parenDepth = 0;
-	  let quote = 0; /* Char.QuoteNone */
-	  let valueStart = 0;
-	  let propStart = 0;
-	  let currentProp = null;
-	  while (i < value.length) {
-	    const token = value.charCodeAt(i++);
-	    switch (token) {
-	      case 40 /* Char.OpenParen */:
-	        parenDepth++;
-	        break;
-	      case 41 /* Char.CloseParen */:
-	        parenDepth--;
-	        break;
-	      case 39 /* Char.QuoteSingle */:
-	        // valueStart needs to be there since prop values don't
-	        // have quotes in CSS
-	        if (quote === 0 /* Char.QuoteNone */) {
-	          quote = 39 /* Char.QuoteSingle */;
-	        } else if (
-	          quote === 39 /* Char.QuoteSingle */ &&
-	          value.charCodeAt(i - 1) !== 92 /* Char.BackSlash */
-	        ) {
-	          quote = 0 /* Char.QuoteNone */;
-	        }
-	        break;
-	      case 34 /* Char.QuoteDouble */:
-	        // same logic as above
-	        if (quote === 0 /* Char.QuoteNone */) {
-	          quote = 34 /* Char.QuoteDouble */;
-	        } else if (
-	          quote === 34 /* Char.QuoteDouble */ &&
-	          value.charCodeAt(i - 1) !== 92 /* Char.BackSlash */
-	        ) {
-	          quote = 0 /* Char.QuoteNone */;
-	        }
-	        break;
-	      case 58 /* Char.Colon */:
-	        if (
-	          !currentProp &&
-	          parenDepth === 0 &&
-	          quote === 0 /* Char.QuoteNone */
-	        ) {
-	          currentProp = hyphenate(value.substring(propStart, i - 1).trim());
-	          valueStart = i;
-	        }
-	        break;
-	      case 59 /* Char.Semicolon */:
-	        if (
-	          currentProp &&
-	          valueStart > 0 &&
-	          parenDepth === 0 &&
-	          quote === 0 /* Char.QuoteNone */
-	        ) {
-	          const styleVal = value.substring(valueStart, i - 1).trim();
-	          styles.push(currentProp, styleVal);
-	          propStart = i;
-	          valueStart = 0;
-	          currentProp = null;
-	        }
-	        break;
-	    }
-	  }
-	  if (currentProp && valueStart) {
-	    const styleVal = value.slice(valueStart).trim();
-	    styles.push(currentProp, styleVal);
-	  }
-	  return styles;
-	}
-	style_parser.parse = parse;
-	function hyphenate(value) {
-	  return value
-	    .replace(/[a-z][A-Z]/g, (v) => {
-	      return v.charAt(0) + "-" + v.charAt(1);
-	    })
-	    .toLowerCase();
-	}
-	style_parser.hyphenate = hyphenate;
-	return style_parser;
-}
-
-var CSSStyleDeclaration_1;
-var hasRequiredCSSStyleDeclaration;
-
-function requireCSSStyleDeclaration () {
-	if (hasRequiredCSSStyleDeclaration) return CSSStyleDeclaration_1;
-	hasRequiredCSSStyleDeclaration = 1;
-
-	const { parse } = requireStyle_parser();
-
-	CSSStyleDeclaration_1 = function (elt) {
-	  const style = new CSSStyleDeclaration(elt);
-	  const handler = {
-	    get: function(target, property) {
-	      return property in target ? target[property] : target.getPropertyValue(dasherizeProperty(property));
-	    },
-	    has: function(target, key) {
-	      return true;
-	    },
-	    set: function(target, property, value) {
-	      if (property in target) {
-	        target[property] = value;
-	      } else {
-	        target.setProperty(dasherizeProperty(property), value ?? undefined);
-	      }
-
-	      return true;
-	    }
-	  };
-
-	  return new Proxy(style, handler);
-	};
-
-	function dasherizeProperty(property) {
-	  return property.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
-	}
-
-
-	function CSSStyleDeclaration(elt) {
-	  this._element = elt;
-	}
-
-	const IMPORTANT_BANG = '!important';
-
-	// Utility function for parsing style declarations
-	// Pass in a string like "margin-left: 5px; border-style: solid"
-	// and this function returns an object like
-	// {"margin-left":"5px", "border-style":"solid"}
-	function parseStyles(value) {
-	  const result = {
-	    property: {},
-	    priority: {},
-	  };
-
-	  if (!value) {
-	    return result;
-	  }
-
-	  const styleValues = parse(value);
-	  if (styleValues.length < 2) {
-	    return result;
-	  }
-
-	  for (let i = 0; i < styleValues.length; i += 2) {
-	    const name = styleValues[i];
-	    let value = styleValues[i+1];
-
-	    if (value.endsWith(IMPORTANT_BANG)) {
-	      result.priority[name] = 'important';
-	      value = value.slice(0, -IMPORTANT_BANG.length).trim();
-	    }
-
-	    result.property[name] = value;
-	  }
-
-	  return result;
-	}
-
-	var NO_CHANGE = {}; // Private marker object
-
-	CSSStyleDeclaration.prototype = Object.create(Object.prototype, {
-
-	  // Return the parsed form of the element's style attribute.
-	  // If the element's style attribute has never been parsed
-	  // or if it has changed since the last parse, then reparse it
-	  // Note that the styles don't get parsed until they're actually needed
-	  _parsed: { get: function() {
-	    if (!this._parsedStyles || this.cssText !== this._lastParsedText) {
-	      var text = this.cssText;
-	      this._parsedStyles = parseStyles(text);
-	      this._lastParsedText = text;
-	      delete this._names;
-	    }
-	    return this._parsedStyles;
-	  }},
-
-	  // Call this method any time the parsed representation of the
-	  // style changes.  It converts the style properties to a string and
-	  // sets cssText and the element's style attribute
-	  _serialize: { value: function() {
-	    var styles = this._parsed;
-	    var s = "";
-
-	    for(var name in styles.property) {
-	      if (s) s += " ";
-	      s += name + ": " + styles.property[name];
-	      if (styles.priority[name]) {
-	        s += " !" + styles.priority[name];
-	      }
-	      s += ";";
-	    }
-
-	    this.cssText = s;      // also sets the style attribute
-	    this._lastParsedText = s;  // so we don't reparse
-	    delete this._names;
-	  }},
-
-	  cssText: {
-	    get: function() {
-	      // XXX: this is a CSSStyleDeclaration for an element.
-	      // A different impl might be necessary for a set of styles
-	      // associated returned by getComputedStyle(), e.g.
-	      return this._element.getAttribute("style");
-	    },
-	    set: function(value) {
-	      // XXX: I should parse and serialize the value to
-	      // normalize it and remove errors. FF and chrome do that.
-	      this._element.setAttribute("style", value);
-	    }
-	  },
-
-	  length: { get: function() {
-	    if (!this._names)
-	      this._names = Object.getOwnPropertyNames(this._parsed.property);
-	    return this._names.length;
-	  }},
-
-	  item: { value: function(n) {
-	    if (!this._names)
-	      this._names = Object.getOwnPropertyNames(this._parsed.property);
-	    return this._names[n];
-	  }},
-
-	  getPropertyValue: { value: function(property) {
-	    property = property.toLowerCase();
-	    return this._parsed.property[property] || "";
-	  }},
-
-	  getPropertyPriority: { value: function(property) {
-	    property = property.toLowerCase();
-	    return this._parsed.priority[property] || "";
-	  }},
-
-	  setProperty: { value: function(property, value, priority) {
-	    property = property.toLowerCase();
-	    if (value === null || value === undefined) {
-	      value = "";
-	    }
-	    if (priority === null || priority === undefined) {
-	      priority = "";
-	    }
-
-	    // String coercion
-	    if (value !== NO_CHANGE) {
-	      value = "" + value;
-	    }
-
-	    value = value.trim();
-	    if (value === "") {
-	      this.removeProperty(property);
-	      return;
-	    }
-
-	    if (priority !== "" && priority !== NO_CHANGE &&
-	        !/^important$/i.test(priority)) {
-	      return;
-	    }
-
-	    var styles = this._parsed;
-	    if (value === NO_CHANGE) {
-	      if (!styles.property[property]) {
-	        return; // Not a valid property name.
-	      }
-	      if (priority !== "") {
-	        styles.priority[property] = "important";
-	      } else {
-	        delete styles.priority[property];
-	      }
-	    } else {
-	      // We don't just accept the property value.  Instead
-	      // we parse it to ensure that it is something valid.
-	      // If it contains a semicolon it is invalid, except  base64-encoded
-	      // URLs (e.g. `background-image: url(data:image/png;base64,...`)
-	      if (value.includes(";") && !value.includes("data:")) return;
-
-	      var newprops = parseStyles(property + ":" + value);
-	      if (Object.getOwnPropertyNames(newprops.property).length === 0) {
-	        return; // no valid property found
-	      }
-	      if (Object.getOwnPropertyNames(newprops.priority).length !== 0) {
-	        return; // if the value included '!important' it wasn't valid.
-	      }
-
-	      // XXX handle shorthand properties
-
-	      for (var p in newprops.property) {
-	        styles.property[p] = newprops.property[p];
-	        if (priority === NO_CHANGE) {
-	          continue;
-	        } else if (priority !== "") {
-	          styles.priority[p] = "important";
-	        } else if (styles.priority[p]) {
-	          delete styles.priority[p];
-	        }
-	      }
-	    }
-
-	    // Serialize and update cssText and element.style!
-	    this._serialize();
-	  }},
-
-	  setPropertyValue: { value: function(property, value) {
-	    return this.setProperty(property, value, NO_CHANGE);
-	  }},
-
-	  setPropertyPriority: { value: function(property, priority) {
-	    return this.setProperty(property, NO_CHANGE, priority);
-	  }},
-
-	  removeProperty: { value: function(property) {
-	    property = property.toLowerCase();
-	    var styles = this._parsed;
-	    if (property in styles.property) {
-	      delete styles.property[property];
-	      delete styles.priority[property];
-
-	      // Serialize and update cssText and element.style!
-	      this._serialize();
-	    }
-	  }},
-	});
-	return CSSStyleDeclaration_1;
-}
-
-var URLUtils_1;
-var hasRequiredURLUtils;
-
-function requireURLUtils () {
-	if (hasRequiredURLUtils) return URLUtils_1;
-	hasRequiredURLUtils = 1;
-	var URL = requireURL();
-
-	URLUtils_1 = URLUtils;
-
-	// Allow the `x == null` pattern.  This is eslint's "null: 'ignore'" option,
-	// but jshint doesn't support this.
-	/* jshint eqeqeq: false */
-
-	// This is an abstract superclass for Location, HTMLAnchorElement and
-	// other types that have the standard complement of "URL decomposition
-	// IDL attributes".  This is now standardized as URLUtils, see:
-	// https://url.spec.whatwg.org/#urlutils
-	// Subclasses must define a getter/setter on href.
-	// The getter and setter methods parse and rebuild the URL on each
-	// invocation; there is no attempt to cache the value and be more efficient
-	function URLUtils() {}
-	URLUtils.prototype = Object.create(Object.prototype, {
-
-	  _url: { get: function() {
-	    // XXX: this should do the "Reinitialize url" steps, and "null" should
-	    // be a valid return value.
-	    return new URL(this.href);
-	  } },
-
-	  protocol: {
-	    get: function() {
-	      var url = this._url;
-	      if (url && url.scheme) return url.scheme + ":";
-	      else return ":";
-	    },
-	    set: function(v) {
-	      var output = this.href;
-	      var url = new URL(output);
-	      if (url.isAbsolute()) {
-	        v = v.replace(/:+$/, "");
-	        v = v.replace(/[^-+\.a-zA-Z0-9]/g, URL.percentEncode);
-	        if (v.length > 0) {
-	          url.scheme = v;
-	          output = url.toString();
-	        }
-	      }
-	      this.href = output;
-	    },
-	  },
-
-	  host: {
-	    get: function() {
-	      var url = this._url;
-	      if (url.isAbsolute() && url.isAuthorityBased())
-	        return url.host + (url.port ? (":" + url.port) : "");
-	      else
-	        return "";
-	    },
-	    set: function(v) {
-	      var output = this.href;
-	      var url = new URL(output);
-	      if (url.isAbsolute() && url.isAuthorityBased()) {
-	        v = v.replace(/[^-+\._~!$&'()*,;:=a-zA-Z0-9]/g, URL.percentEncode);
-	        if (v.length > 0) {
-	          url.host = v;
-	          delete url.port;
-	          output = url.toString();
-	        }
-	      }
-	      this.href = output;
-	    },
-	  },
-
-	  hostname: {
-	    get: function() {
-	      var url = this._url;
-	      if (url.isAbsolute() && url.isAuthorityBased())
-	        return url.host;
-	      else
-	        return "";
-	    },
-	    set: function(v) {
-	      var output = this.href;
-	      var url = new URL(output);
-	      if (url.isAbsolute() && url.isAuthorityBased()) {
-	        v = v.replace(/^\/+/, "");
-	        v = v.replace(/[^-+\._~!$&'()*,;:=a-zA-Z0-9]/g, URL.percentEncode);
-	        if (v.length > 0) {
-	          url.host = v;
-	          output = url.toString();
-	        }
-	      }
-	      this.href = output;
-	    },
-	  },
-
-	  port: {
-	    get: function() {
-	      var url = this._url;
-	      if (url.isAbsolute() && url.isAuthorityBased() && url.port!==undefined)
-	        return url.port;
-	      else
-	        return "";
-	    },
-	    set: function(v) {
-	      var output = this.href;
-	      var url = new URL(output);
-	      if (url.isAbsolute() && url.isAuthorityBased()) {
-	        v = '' + v;
-	        v = v.replace(/[^0-9].*$/, "");
-	        v = v.replace(/^0+/, "");
-	        if (v.length === 0) v = "0";
-	        if (parseInt(v, 10) <= 65535) {
-	          url.port = v;
-	          output = url.toString();
-	        }
-	      }
-	      this.href = output;
-	    },
-	  },
-
-	  pathname: {
-	    get: function() {
-	      var url = this._url;
-	      if (url.isAbsolute() && url.isHierarchical())
-	        return url.path;
-	      else
-	        return "";
-	    },
-	    set: function(v) {
-	      var output = this.href;
-	      var url = new URL(output);
-	      if (url.isAbsolute() && url.isHierarchical()) {
-	        if (v.charAt(0) !== "/")
-	          v = "/" + v;
-	        v = v.replace(/[^-+\._~!$&'()*,;:=@\/a-zA-Z0-9]/g, URL.percentEncode);
-	        url.path = v;
-	        output = url.toString();
-	      }
-	      this.href = output;
-	    },
-	  },
-
-	  search: {
-	    get: function() {
-	      var url = this._url;
-	      if (url.isAbsolute() && url.isHierarchical() && url.query!==undefined)
-	        return "?" + url.query;
-	      else
-	        return "";
-	    },
-	    set: function(v) {
-	      var output = this.href;
-	      var url = new URL(output);
-	      if (url.isAbsolute() && url.isHierarchical()) {
-	        if (v.charAt(0) === "?") v = v.substring(1);
-	        v = v.replace(/[^-+\._~!$&'()*,;:=@\/?a-zA-Z0-9]/g, URL.percentEncode);
-	        url.query = v;
-	        output = url.toString();
-	      }
-	      this.href = output;
-	    },
-	  },
-
-	  hash: {
-	    get: function() {
-	      var url = this._url;
-	      if (url == null || url.fragment == null || url.fragment === '') {
-	        return "";
-	      } else {
-	        return "#" + url.fragment;
-	      }
-	    },
-	    set: function(v) {
-	      var output = this.href;
-	      var url = new URL(output);
-
-	      if (v.charAt(0) === "#") v = v.substring(1);
-	      v = v.replace(/[^-+\._~!$&'()*,;:=@\/?a-zA-Z0-9]/g, URL.percentEncode);
-	      url.fragment = v;
-	      output = url.toString();
-
-	      this.href = output;
-	    },
-	  },
-
-	  username: {
-	    get: function() {
-	      var url = this._url;
-	      return url.username || '';
-	    },
-	    set: function(v) {
-	      var output = this.href;
-	      var url = new URL(output);
-	      if (url.isAbsolute()) {
-	        v = v.replace(/[\x00-\x1F\x7F-\uFFFF "#<>?`\/@\\:]/g, URL.percentEncode);
-	        url.username = v;
-	        output = url.toString();
-	      }
-	      this.href = output;
-	    },
-	  },
-
-	  password: {
-	    get: function() {
-	      var url = this._url;
-	      return url.password || '';
-	    },
-	    set: function(v) {
-	      var output = this.href;
-	      var url = new URL(output);
-	      if (url.isAbsolute()) {
-	        if (v==='') {
-	          url.password = null;
-	        } else {
-	          v = v.replace(/[\x00-\x1F\x7F-\uFFFF "#<>?`\/@\\]/g, URL.percentEncode);
-	          url.password = v;
-	        }
-	        output = url.toString();
-	      }
-	      this.href = output;
-	    },
-	  },
-
-	  origin: { get: function() {
-	    var url = this._url;
-	    if (url == null) { return ''; }
-	    var originForPort = function(defaultPort) {
-	      var origin = [url.scheme, url.host, +url.port || defaultPort];
-	      // XXX should be "unicode serialization"
-	      return origin[0] + '://' + origin[1] +
-	        (origin[2] === defaultPort ? '' : (':' + origin[2]));
-	    };
-	    switch (url.scheme) {
-	    case 'ftp':
-	      return originForPort(21);
-	    case 'gopher':
-	      return originForPort(70);
-	    case 'http':
-	    case 'ws':
-	      return originForPort(80);
-	    case 'https':
-	    case 'wss':
-	      return originForPort(443);
-	    default:
-	      // this is what chrome does
-	      return url.scheme + '://';
-	    }
-	  } },
-
-	  /*
-	  searchParams: {
-	    get: function() {
-	      var url = this._url;
-	      // XXX
-	    },
-	    set: function(v) {
-	      var output = this.href;
-	      var url = new URL(output);
-	      // XXX
-	      this.href = output;
-	    },
-	  },
-	  */
-	});
-
-	URLUtils._inherit = function(proto) {
-	  // copy getters/setters from URLUtils to o.
-	  Object.getOwnPropertyNames(URLUtils.prototype).forEach(function(p) {
-	    if (p==='constructor' || p==='href') { return; }
-	    var desc = Object.getOwnPropertyDescriptor(URLUtils.prototype, p);
-	    Object.defineProperty(proto, p, desc);
-	  });
-	};
-	return URLUtils_1;
-}
-
-var defineElement;
-var hasRequiredDefineElement;
-
-function requireDefineElement () {
-	if (hasRequiredDefineElement) return defineElement;
-	hasRequiredDefineElement = 1;
-
-	var attributes = requireAttributes();
-	var isApiWritable = requireConfig().isApiWritable;
-
-	defineElement = function(spec, defaultConstructor, tagList, tagNameToImpl) {
-	  var c = spec.ctor;
-	  if (c) {
-	    var props = spec.props || {};
-
-	    if (spec.attributes) {
-	      for (var n in spec.attributes) {
-	        var attr = spec.attributes[n];
-	        if (typeof attr !== 'object' || Array.isArray(attr)) attr = {type: attr};
-	        if (!attr.name) attr.name = n.toLowerCase();
-	        props[n] = attributes.property(attr);
-	      }
-	    }
-
-	    props.constructor = { value : c, writable: isApiWritable };
-	    c.prototype = Object.create((spec.superclass || defaultConstructor).prototype, props);
-	    if (spec.events) {
-	      addEventHandlers(c, spec.events);
-	    }
-	    tagList[spec.name] = c;
-	  }
-	  else {
-	    c = defaultConstructor;
-	  }
-
-	  (spec.tags || spec.tag && [spec.tag] || []).forEach(function(tag) {
-	    tagNameToImpl[tag] = c;
-	  });
-
-	  return c;
-	};
-
-	function EventHandlerBuilder(body, document, form, element) {
-	  this.body = body;
-	  this.document = document;
-	  this.form = form;
-	  this.element = element;
-	}
-
-	EventHandlerBuilder.prototype.build = function () {
-	  return () => {};
-	};
-
-	function EventHandlerChangeHandler(elt, name, oldval, newval) {
-	  var doc = elt.ownerDocument || Object.create(null);
-	  var form = elt.form || Object.create(null);
-	  elt[name] = new EventHandlerBuilder(newval, doc, form, elt).build();
-	}
-
-	function addEventHandlers(c, eventHandlerTypes) {
-	  var p = c.prototype;
-	  eventHandlerTypes.forEach(function(type) {
-	    // Define the event handler registration IDL attribute for this type
-	    Object.defineProperty(p, "on" + type, {
-	      get: function() {
-	        return this._getEventHandler(type);
-	      },
-	      set: function(v) {
-	        this._setEventHandler(type, v);
-	      },
-	    });
-
-	    // Define special behavior for the content attribute as well
-	    attributes.registerChangeHandler(c, "on" + type, EventHandlerChangeHandler);
-	  });
-	}
-	return defineElement;
-}
-
-var hasRequiredHtmlelts;
-
-function requireHtmlelts () {
-	if (hasRequiredHtmlelts) return htmlelts;
-	hasRequiredHtmlelts = 1;
-	var Node = requireNode();
-	var Element = requireElement();
-	var CSSStyleDeclaration = requireCSSStyleDeclaration();
-	var utils = requireUtils();
-	var URLUtils = requireURLUtils();
-	var defineElement = requireDefineElement();
-
-	var htmlElements = htmlelts.elements = {};
-	var htmlNameToImpl = Object.create(null);
-
-	htmlelts.createElement = function(doc, localName, prefix) {
-	  var impl = htmlNameToImpl[localName] || HTMLUnknownElement;
-	  return new impl(doc, localName, prefix);
-	};
-
-	function define(spec) {
-	  return defineElement(spec, HTMLElement, htmlElements, htmlNameToImpl);
-	}
-
-	function URL(attr) {
-	  return {
-	    get: function() {
-	      var v = this._getattr(attr);
-	      if (v === null) { return ''; }
-	      var url = this.doc._resolve(v);
-	      return (url === null) ? v : url;
-	    },
-	    set: function(value) {
-	      this._setattr(attr, value);
-	    }
-	  };
-	}
-
-	function CORS(attr) {
-	  return {
-	    get: function() {
-	      var v = this._getattr(attr);
-	      if (v === null) { return null; }
-	      if (v.toLowerCase() === 'use-credentials') { return 'use-credentials'; }
-	      return 'anonymous';
-	    },
-	    set: function(value) {
-	      if (value===null || value===undefined) {
-	        this.removeAttribute(attr);
-	      } else {
-	        this._setattr(attr, value);
-	      }
-	    }
-	  };
-	}
-
-	const REFERRER = {
-	  type: ["", "no-referrer", "no-referrer-when-downgrade", "same-origin", "origin", "strict-origin", "origin-when-cross-origin", "strict-origin-when-cross-origin", "unsafe-url"],
-	  missing: '',
-	};
-
-
-	// XXX: the default value for tabIndex should be 0 if the element is
-	// focusable and -1 if it is not.  But the full definition of focusable
-	// is actually hard to compute, so for now, I'll follow Firefox and
-	// just base the default value on the type of the element.
-	var focusableElements = {
-	  "A":true, "LINK":true, "BUTTON":true, "INPUT":true,
-	  "SELECT":true, "TEXTAREA":true, "COMMAND":true
-	};
-
-	var HTMLFormElement = function(doc, localName, prefix) {
-	  HTMLElement.call(this, doc, localName, prefix);
-	  this._form = null; // Prevent later deoptimization
-	};
-
-	var HTMLElement = htmlelts.HTMLElement = define({
-	  superclass: Element,
-	  name: 'HTMLElement',
-	  ctor: function HTMLElement(doc, localName, prefix) {
-	    Element.call(this, doc, localName, utils.NAMESPACE.HTML, prefix);
-	  },
-	  props: {
-	    dangerouslySetInnerHTML: {
-	      set: function (v) {
-	        this._innerHTML = v;
-	      },
-	    },
-	    innerHTML: {
-	      get: function() {
-	        return this.serialize();
-	      },
-	      set: function(v) {
-	        var parser = this.ownerDocument.implementation.mozHTMLParser(
-	          this.ownerDocument._address,
-	          this);
-	        parser.parse(v===null ? '' : String(v), true);
-
-	        // Remove any existing children of this node
-	        var target = (this instanceof htmlNameToImpl.template) ?
-	            this.content : this;
-	        while(target.hasChildNodes())
-	          target.removeChild(target.firstChild);
-
-	        // Now copy newly parsed children to this node
-	        target.appendChild(parser._asDocumentFragment());
-	      }
-	    },
-	    style: { get: function() {
-	      if (!this._style)
-	        this._style = new CSSStyleDeclaration(this);
-	      return this._style;
-	    }, set: function(v) {
-	        if (v===null||v===undefined) { v = ''; }
-	        this._setattr('style', String(v));
-	    }},
-
-	    // These can't really be implemented server-side in a reasonable way.
-	    blur: { value: function() {}},
-	    focus: { value: function() {}},
-	    forceSpellCheck: { value: function() {}},
-
-	    click: { value: function() {
-	      if (this._click_in_progress) return;
-	      this._click_in_progress = true;
-	      try {
-	        if (this._pre_click_activation_steps)
-	          this._pre_click_activation_steps();
-
-	        var event = this.ownerDocument.createEvent("MouseEvent");
-	        event.initMouseEvent("click", true, true,
-	          this.ownerDocument.defaultView, 1,
-	          0, 0, 0, 0,
-	          // These 4 should be initialized with
-	          // the actually current keyboard state
-	          // somehow...
-	          false, false, false, false,
-	          0, null
-	        );
-
-	        // Dispatch this as an untrusted event since it is synthetic
-	        var success = this.dispatchEvent(event);
-
-	        if (success) {
-	          if (this._post_click_activation_steps)
-	            this._post_click_activation_steps(event);
-	        }
-	        else {
-	          if (this._cancelled_activation_steps)
-	            this._cancelled_activation_steps();
-	        }
-	      }
-	      finally {
-	        this._click_in_progress = false;
-	      }
-	    }},
-	    submit: { value: utils.nyi },
-	  },
-	  attributes: {
-	    title: String,
-	    lang: String,
-	    dir: {type: ["ltr", "rtl", "auto"], missing: ''},
-	    draggable: {type: ["true", "false"], treatNullAsEmptyString: true },
-	    spellcheck: {type: ["true", "false"], missing: ''},
-	    enterKeyHint: {type: ["enter", "done", "go", "next", "previous", "search", "send"], missing: ''},
-	    autoCapitalize: {type: ["off", "on", "none", "sentences", "words", "characters"], missing: '' },
-	    autoFocus: Boolean,
-	    accessKey: String,
-	    nonce: String,
-	    hidden: Boolean,
-	    translate: {type: ["no", "yes"], missing: '' },
-	    tabIndex: {type: "long", default: function() {
-	      if (this.tagName in focusableElements ||
-	        this.contentEditable)
-	        return 0;
-	      else
-	        return -1;
-	    }}
-	  },
-	  events: [
-	    "abort", "canplay", "canplaythrough", "change", "click", "contextmenu",
-	    "cuechange", "dblclick", "drag", "dragend", "dragenter", "dragleave",
-	    "dragover", "dragstart", "drop", "durationchange", "emptied", "ended",
-	    "input", "invalid", "keydown", "keypress", "keyup", "loadeddata",
-	    "loadedmetadata", "loadstart", "mousedown", "mousemove", "mouseout",
-	    "mouseover", "mouseup", "mousewheel", "pause", "play", "playing",
-	    "progress", "ratechange", "readystatechange", "reset", "seeked",
-	    "seeking", "select", "show", "stalled", "submit", "suspend",
-	    "timeupdate", "volumechange", "waiting",
-
-	    // These last 5 event types will be overriden by HTMLBodyElement
-	    "blur", "error", "focus", "load", "scroll"
-	  ]
-	});
-
-
-	// XXX: reflect contextmenu as contextMenu, with element type
-
-
-	// style: the spec doesn't call this a reflected attribute.
-	//   may want to handle it manually.
-
-	// contentEditable: enumerated, not clear if it is actually
-	// reflected or requires custom getter/setter. Not listed as
-	// "limited to known values".  Raises syntax_err on bad setting,
-	// so I think this is custom.
-
-	// contextmenu: content is element id, idl type is an element
-	// draggable: boolean, but not a reflected attribute
-	// dropzone: reflected SettableTokenList, experimental, so don't
-	//   implement it right away.
-
-	// data-* attributes: need special handling in setAttribute?
-	// Or maybe that isn't necessary. Can I just scan the attribute list
-	// when building the dataset?  Liveness and caching issues?
-
-	// microdata attributes: many are simple reflected attributes, but
-	// I'm not going to implement this now.
-
-
-	var HTMLUnknownElement = define({
-	  name: 'HTMLUnknownElement',
-	  ctor: function HTMLUnknownElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  }
-	});
-
-
-	var formAssociatedProps = {
-	  // See http://www.w3.org/TR/html5/association-of-controls-and-forms.html#form-owner
-	  form: { get: function() {
-	    return this._form;
-	  }}
-	};
-
-	define({
-	  tag: 'a',
-	  name: 'HTMLAnchorElement',
-	  ctor: function HTMLAnchorElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    _post_click_activation_steps: { value: function(e) {
-	      if (this.href) {
-	        // Follow the link
-	        // XXX: this is just a quick hack
-	        // XXX: the HTML spec probably requires more than this
-	        this.ownerDocument.defaultView.location = this.href;
-	      }
-	    }},
-	  },
-	  attributes: {
-	    href: URL,
-	    ping: String,
-	    download: String,
-	    target: String,
-	    rel: String,
-	    media: String,
-	    hreflang: String,
-	    type: String,
-	    referrerPolicy: REFERRER,
-	    // Obsolete
-	    coords: String,
-	    charset: String,
-	    name: String,
-	    rev: String,
-	    shape: String,
-	  }
-	});
-	// Latest WhatWG spec says these methods come via HTMLHyperlinkElementUtils
-	URLUtils._inherit(htmlNameToImpl.a.prototype);
-
-	define({
-	  tag: 'area',
-	  name: 'HTMLAreaElement',
-	  ctor: function HTMLAreaElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    alt: String,
-	    target: String,
-	    download: String,
-	    rel: String,
-	    media: String,
-	    href: URL,
-	    hreflang: String,
-	    type: String,
-	    shape: String,
-	    coords: String,
-	    ping: String,
-	    // XXX: also reflect relList
-	    referrerPolicy: REFERRER,
-	    // Obsolete
-	    noHref: Boolean,
-	  }
-	});
-	// Latest WhatWG spec says these methods come via HTMLHyperlinkElementUtils
-	URLUtils._inherit(htmlNameToImpl.area.prototype);
-
-	define({
-	  tag: 'br',
-	  name: 'HTMLBRElement',
-	  ctor: function HTMLBRElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    // Obsolete
-	    clear: String
-	  },
-	});
-
-	define({
-	  tag: 'base',
-	  name: 'HTMLBaseElement',
-	  ctor: function HTMLBaseElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    "target": String
-	  }
-	});
-
-
-	define({
-	  tag: 'body',
-	  name: 'HTMLBodyElement',
-	  ctor: function HTMLBodyElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  // Certain event handler attributes on a <body> tag actually set
-	  // handlers for the window rather than just that element.  Define
-	  // getters and setters for those here.  Note that some of these override
-	  // properties on HTMLElement.prototype.
-	  // XXX: If I add support for <frameset>, these have to go there, too
-	  // XXX
-	  // When the Window object is implemented, these attribute will have
-	  // to work with the same-named attributes on the Window.
-	  events: [
-	    "afterprint", "beforeprint", "beforeunload", "blur", "error",
-	    "focus","hashchange", "load", "message", "offline", "online",
-	    "pagehide", "pageshow","popstate","resize","scroll","storage","unload",
-	  ],
-	  attributes: {
-	    // Obsolete
-	    text: { type: String, treatNullAsEmptyString: true },
-	    link: { type: String, treatNullAsEmptyString: true },
-	    vLink: { type: String, treatNullAsEmptyString: true },
-	    aLink: { type: String, treatNullAsEmptyString: true },
-	    bgColor: { type: String, treatNullAsEmptyString: true },
-	    background: String,
-	  }
-	});
-
-	define({
-	  tag: 'button',
-	  name: 'HTMLButtonElement',
-	  ctor: function HTMLButtonElement(doc, localName, prefix) {
-	    HTMLFormElement.call(this, doc, localName, prefix);
-	  },
-	  props: formAssociatedProps,
-	  attributes: {
-	    name: String,
-	    value: String,
-	    disabled: Boolean,
-	    autofocus: Boolean,
-	    type: { type:["submit", "reset", "button", "menu"], missing: 'submit' },
-	    formTarget: String,
-	    formAction: URL,
-	    formNoValidate: Boolean,
-	    formMethod: { type: ["get", "post", "dialog"], invalid: 'get', missing: '' },
-	    formEnctype: { type: ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], invalid: "application/x-www-form-urlencoded", missing: '' },
-	  }
-	});
-
-	define({
-	  tag: 'dl',
-	  name: 'HTMLDListElement',
-	  ctor: function HTMLDListElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    // Obsolete
-	    compact: Boolean,
-	  }
-	});
-
-	define({
-	  tag: 'data',
-	  name: 'HTMLDataElement',
-	  ctor: function HTMLDataElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    value: String,
-	  }
-	});
-
-	define({
-	  tag: 'datalist',
-	  name: 'HTMLDataListElement',
-	  ctor: function HTMLDataListElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  }
-	});
-
-	define({
-	  tag: 'details',
-	  name: 'HTMLDetailsElement',
-	  ctor: function HTMLDetailsElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    "open": Boolean
-	  }
-	});
-
-	define({
-	  tag: 'div',
-	  name: 'HTMLDivElement',
-	  ctor: function HTMLDivElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    // Obsolete
-	    align: String
-	  }
-	});
-
-	define({
-	  tag: 'embed',
-	  name: 'HTMLEmbedElement',
-	  ctor: function HTMLEmbedElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    src: URL,
-	    type: String,
-	    width: String,
-	    height: String,
-	    // Obsolete
-	    align: String,
-	    name: String,
-	  }
-	});
-
-	define({
-	  tag: 'fieldset',
-	  name: 'HTMLFieldSetElement',
-	  ctor: function HTMLFieldSetElement(doc, localName, prefix) {
-	    HTMLFormElement.call(this, doc, localName, prefix);
-	  },
-	  props: formAssociatedProps,
-	  attributes: {
-	    disabled: Boolean,
-	    name: String
-	  }
-	});
-
-	define({
-	  tag: 'form',
-	  name: 'HTMLFormElement',
-	  ctor: function HTMLFormElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    action: String,
-	    autocomplete: {type:['on', 'off'], missing: 'on'},
-	    name: String,
-	    acceptCharset: {name: "accept-charset"},
-	    target: String,
-	    noValidate: Boolean,
-	    method: { type: ["get", "post", "dialog"], invalid: 'get', missing: 'get' },
-	    // Both enctype and encoding reflect the enctype content attribute
-	    enctype: { type: ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], invalid: "application/x-www-form-urlencoded", missing: "application/x-www-form-urlencoded" },
-	    encoding: {name: 'enctype', type: ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], invalid: "application/x-www-form-urlencoded", missing: "application/x-www-form-urlencoded" },
-	  }
-	});
-
-	define({
-	  tag: 'hr',
-	  name: 'HTMLHRElement',
-	  ctor: function HTMLHRElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    // Obsolete
-	    align: String,
-	    color: String,
-	    noShade: Boolean,
-	    size: String,
-	    width: String,
-	  },
-	});
-
-	define({
-	  tag: 'head',
-	  name: 'HTMLHeadElement',
-	  ctor: function HTMLHeadElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  }
-	});
-
-	define({
-	  tags: ['h1','h2','h3','h4','h5','h6'],
-	  name: 'HTMLHeadingElement',
-	  ctor: function HTMLHeadingElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    // Obsolete
-	    align: String,
-	  },
-	});
-
-	define({
-	  tag: 'html',
-	  name: 'HTMLHtmlElement',
-	  ctor: function HTMLHtmlElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    xmlns: URL,
-	    // Obsolete
-	    version: String
-	  }
-	});
-
-	define({
-	  tag: 'iframe',
-	  name: 'HTMLIFrameElement',
-	  ctor: function HTMLIFrameElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    src: URL,
-	    srcdoc: String,
-	    name: String,
-	    width: String,
-	    height: String,
-	    // XXX: sandbox is a reflected settable token list
-	    seamless: Boolean,
-	    allow: Boolean,
-	    allowFullscreen: Boolean,
-	    allowUserMedia: Boolean,
-	    allowPaymentRequest: Boolean,
-	    referrerPolicy: REFERRER,
-	    loading: { type:['eager','lazy'], treatNullAsEmptyString: true },
-	    // Obsolete
-	    align: String,
-	    scrolling: String,
-	    frameBorder: String,
-	    longDesc: URL,
-	    marginHeight: { type: String, treatNullAsEmptyString: true },
-	    marginWidth: { type: String, treatNullAsEmptyString: true },
-	  }
-	});
-
-	define({
-	  tag: 'img',
-	  name: 'HTMLImageElement',
-	  ctor: function HTMLImageElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    alt: String,
-	    src: URL,
-	    srcset: String,
-	    crossOrigin: CORS,
-	    useMap: String,
-	    isMap: Boolean,
-	    sizes: String,
-	    height: { type: "unsigned long", default: 0 },
-	    width: { type: "unsigned long", default: 0 },
-	    referrerPolicy: REFERRER,
-	    loading: { type:['eager','lazy'], missing: '' },
-	    // Obsolete:
-	    name: String,
-	    lowsrc: URL,
-	    align: String,
-	    hspace: { type: "unsigned long", default: 0 },
-	    vspace: { type: "unsigned long", default: 0 },
-	    longDesc: URL,
-	    border: { type: String, treatNullAsEmptyString: true },
-	  }
-	});
-
-	define({
-	  tag: 'input',
-	  name: 'HTMLInputElement',
-	  ctor: function HTMLInputElement(doc, localName, prefix) {
-	    HTMLFormElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    form: formAssociatedProps.form,
-	    _post_click_activation_steps: { value: function(e) {
-	      if (this.type === 'checkbox') {
-	        this.checked = !this.checked;
-	      }
-	      else if (this.type === 'radio') {
-	        var group = this.form.getElementsByName(this.name);
-	        for (var i=group.length-1; i >= 0; i--) {
-	          var el = group[i];
-	          el.checked = (el === this);
-	        }
-	      }
-	    }},
-	  },
-	  attributes: {
-	    name: String,
-	    disabled: Boolean,
-	    autofocus: Boolean,
-	    accept: String,
-	    alt: String,
-	    max: String,
-	    min: String,
-	    pattern: String,
-	    placeholder: String,
-	    step: String,
-	    dirName: String,
-	    defaultValue: {name: 'value'},
-	    multiple: Boolean,
-	    required: Boolean,
-	    readOnly: Boolean,
-	    checked: Boolean,
-	    value: { type: String, treatNullAsEmptyString: true },
-	    src: URL,
-	    defaultChecked: {name: 'checked', type: Boolean},
-	    size: {type: 'unsigned long', default: 20, min: 1, setmin: 1},
-	    width: {type: 'unsigned long', min: 0, setmin: 0, default: 0},
-	    height: {type: 'unsigned long', min: 0, setmin: 0, default: 0},
-	    minLength: {type: 'unsigned long', min: 0, setmin: 0, default: -1},
-	    maxLength: {type: 'unsigned long', min: 0, setmin: 0, default: -1},
-	    autocomplete: String, // It's complicated
-	    type: { type:
-	            ["text", "hidden", "search", "tel", "url", "email", "password",
-	             "datetime", "date", "month", "week", "time", "datetime-local",
-	             "number", "range", "color", "checkbox", "radio", "file", "submit",
-	             "image", "reset", "button"],
-	            missing: 'text' },
-	    formTarget: String,
-	    formNoValidate: Boolean,
-	    formMethod: { type: ["get", "post"], invalid: 'get', missing: '' },
-	    formEnctype: { type: ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], invalid: "application/x-www-form-urlencoded", missing: '' },
-	    inputMode: { type: [ "verbatim", "latin", "latin-name", "latin-prose", "full-width-latin", "kana", "kana-name", "katakana", "numeric", "tel", "email", "url" ], missing: '' },
-	    // Obsolete
-	    align: String,
-	    useMap: String,
-	  }
-	});
-
-	define({
-	  tag: 'keygen',
-	  name: 'HTMLKeygenElement',
-	  ctor: function HTMLKeygenElement(doc, localName, prefix) {
-	    HTMLFormElement.call(this, doc, localName, prefix);
-	  },
-	  props: formAssociatedProps,
-	  attributes: {
-	    name: String,
-	    disabled: Boolean,
-	    autofocus: Boolean,
-	    challenge: String,
-	    keytype: { type:["rsa"], missing: '' },
-	  }
-	});
-
-	define({
-	  tag: 'li',
-	  name: 'HTMLLIElement',
-	  ctor: function HTMLLIElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    value: {type: "long", default: 0},
-	    // Obsolete
-	    type: String,
-	  }
-	});
-
-	define({
-	  tag: 'label',
-	  name: 'HTMLLabelElement',
-	  ctor: function HTMLLabelElement(doc, localName, prefix) {
-	    HTMLFormElement.call(this, doc, localName, prefix);
-	  },
-	  props: formAssociatedProps,
-	  attributes: {
-	    htmlFor: {name: 'for', type: String}
-	  }
-	});
-
-	define({
-	  tag: 'legend',
-	  name: 'HTMLLegendElement',
-	  ctor: function HTMLLegendElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    // Obsolete
-	    align: String
-	  },
-	});
-
-	define({
-	  tag: 'link',
-	  name: 'HTMLLinkElement',
-	  ctor: function HTMLLinkElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    // XXX Reflect DOMSettableTokenList sizes also DOMTokenList relList
-	    href: URL,
-	    rel: String,
-	    media: String,
-	    hreflang: String,
-	    type: String,
-	    crossOrigin: CORS,
-	    nonce: String,
-	    integrity: String,
-	    referrerPolicy: REFERRER,
-	    imageSizes: String,
-	    imageSrcset: String,
-	    // Obsolete
-	    charset: String,
-	    rev: String,
-	    target: String,
-	  }
-	});
-
-	define({
-	  tag: 'map',
-	  name: 'HTMLMapElement',
-	  ctor: function HTMLMapElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    name: String
-	  }
-	});
-
-	define({
-	  tag: 'menu',
-	  name: 'HTMLMenuElement',
-	  ctor: function HTMLMenuElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    // XXX: not quite right, default should be popup if parent element is
-	    // popup.
-	    type: { type: [ 'context', 'popup', 'toolbar' ], missing: 'toolbar' },
-	    label: String,
-	    // Obsolete
-	    compact: Boolean,
-	  }
-	});
-
-	define({
-	  tag: 'meta',
-	  name: 'HTMLMetaElement',
-	  ctor: function HTMLMetaElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    name: String,
-	    content: String,
-	    httpEquiv: {name: 'http-equiv', type: String},
-	    // Obsolete
-	    scheme: String,
-	  }
-	});
-
-	define({
-	  tag: 'meter',
-	  name: 'HTMLMeterElement',
-	  ctor: function HTMLMeterElement(doc, localName, prefix) {
-	    HTMLFormElement.call(this, doc, localName, prefix);
-	  },
-	  props: formAssociatedProps
-	});
-
-	define({
-	  tags: ['ins', 'del'],
-	  name: 'HTMLModElement',
-	  ctor: function HTMLModElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    cite: URL,
-	    dateTime: String
-	  }
-	});
-
-	define({
-	  tag: 'ol',
-	  name: 'HTMLOListElement',
-	  ctor: function HTMLOListElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    // Utility function (see the start attribute default value). Returns
-	    // the number of <li> children of this element
-	    _numitems: { get: function() {
-	      var items = 0;
-	      this.childNodes.forEach(function(n) {
-	        if (n.nodeType === Node.ELEMENT_NODE && n.tagName === "LI")
-	          items++;
-	      });
-	      return items;
-	    }}
-	  },
-	  attributes: {
-	    type: String,
-	    reversed: Boolean,
-	    start: {
-	      type: "long",
-	      default: function() {
-	       // The default value of the start attribute is 1 unless the list is
-	       // reversed. Then it is the # of li children
-	       if (this.reversed)
-	         return this._numitems;
-	       else
-	         return 1;
-	      }
-	    },
-	    // Obsolete
-	    compact: Boolean,
-	  }
-	});
-
-	define({
-	  tag: 'object',
-	  name: 'HTMLObjectElement',
-	  ctor: function HTMLObjectElement(doc, localName, prefix) {
-	    HTMLFormElement.call(this, doc, localName, prefix);
-	  },
-	  props: formAssociatedProps,
-	  attributes: {
-	    data: URL,
-	    type: String,
-	    name: String,
-	    useMap: String,
-	    typeMustMatch: Boolean,
-	    width: String,
-	    height: String,
-	    // Obsolete
-	    align: String,
-	    archive: String,
-	    code: String,
-	    declare: Boolean,
-	    hspace: { type: "unsigned long", default: 0 },
-	    standby: String,
-	    vspace: { type: "unsigned long", default: 0 },
-	    codeBase: URL,
-	    codeType: String,
-	    border: { type: String, treatNullAsEmptyString: true },
-	  }
-	});
-
-	define({
-	  tag: 'optgroup',
-	  name: 'HTMLOptGroupElement',
-	  ctor: function HTMLOptGroupElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    disabled: Boolean,
-	    label: String
-	  }
-	});
-
-	define({
-	  tag: 'option',
-	  name: 'HTMLOptionElement',
-	  ctor: function HTMLOptionElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    form: { get: function() {
-	      var p = this.parentNode;
-	      while (p && p.nodeType === Node.ELEMENT_NODE) {
-	        if (p.localName === 'select') return p.form;
-	        p = p.parentNode;
-	      }
-	    }},
-	    value: {
-	      get: function() { return this._getattr('value') || this.text; },
-	      set: function(v) { this._setattr('value', v); },
-	    },
-	    text: {
-	      get: function() {
-	        // Strip and collapse whitespace
-	        return this.textContent.replace(/[ \t\n\f\r]+/g, ' ').trim();
-	      },
-	      set: function(v) { this.textContent = v; },
-	    },
-	    // missing: index
-	  },
-	  attributes: {
-	    disabled: Boolean,
-	    defaultSelected: {name: 'selected', type: Boolean},
-	    label: String,
-	  }
-	});
-
-	define({
-	  tag: 'output',
-	  name: 'HTMLOutputElement',
-	  ctor: function HTMLOutputElement(doc, localName, prefix) {
-	    HTMLFormElement.call(this, doc, localName, prefix);
-	  },
-	  props: formAssociatedProps,
-	  attributes: {
-	    // XXX Reflect for/htmlFor as a settable token list
-	    name: String
-	  }
-	});
-
-	define({
-	  tag: 'p',
-	  name: 'HTMLParagraphElement',
-	  ctor: function HTMLParagraphElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    // Obsolete
-	    align: String
-	  }
-	});
-
-	define({
-	  tag: 'param',
-	  name: 'HTMLParamElement',
-	  ctor: function HTMLParamElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    name: String,
-	    value: String,
-	    // Obsolete
-	    type: String,
-	    valueType: String,
-	  }
-	});
-
-	define({
-	  tags: ['pre',/*legacy elements:*/'listing','xmp'],
-	  name: 'HTMLPreElement',
-	  ctor: function HTMLPreElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    // Obsolete
-	    width: { type: "long", default: 0 },
-	  }
-	});
-
-	define({
-	  tag: 'progress',
-	  name: 'HTMLProgressElement',
-	  ctor: function HTMLProgressElement(doc, localName, prefix) {
-	    HTMLFormElement.call(this, doc, localName, prefix);
-	  },
-	  props: formAssociatedProps,
-	  attributes: {
-	    max: {type: Number, float: true, default: 1.0, min: 0}
-	  }
-	});
-
-	define({
-	  tags: ['q', 'blockquote'],
-	  name: 'HTMLQuoteElement',
-	  ctor: function HTMLQuoteElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    cite: URL
-	  }
-	});
-
-	define({
-	  tag: 'script',
-	  name: 'HTMLScriptElement',
-	  ctor: function HTMLScriptElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    text: {
-	      get: function() {
-	        var s = "";
-	        for(var i = 0, n = this.childNodes.length; i < n; i++) {
-	          var child = this.childNodes[i];
-	          if (child.nodeType === Node.TEXT_NODE)
-	            s += child._data;
-	        }
-	        return s;
-	      },
-	      set: function(value) {
-	        this.removeChildren();
-	        if (value !== null && value !== "") {
-	          this.appendChild(this.ownerDocument.createTextNode(value));
-	        }
-	      }
-	    }
-	  },
-	  attributes: {
-	    src: URL,
-	    type: String,
-	    charset: String,
-	    referrerPolicy: REFERRER,
-	    defer: Boolean,
-	    async: Boolean,
-	    nomodule: Boolean,
-	    crossOrigin: CORS,
-	    nonce: String,
-	    integrity: String,
-	  }
-	});
-
-	define({
-	  tag: 'select',
-	  name: 'HTMLSelectElement',
-	  ctor: function HTMLSelectElement(doc, localName, prefix) {
-	    HTMLFormElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    form: formAssociatedProps.form,
-	    options: { get: function() {
-	      return this.getElementsByTagName('option');
-	    }}
-	  },
-	  attributes: {
-	    autocomplete: String, // It's complicated
-	    name: String,
-	    disabled: Boolean,
-	    autofocus: Boolean,
-	    multiple: Boolean,
-	    required: Boolean,
-	    size: {type: "unsigned long", default: 0}
-	  }
-	});
-
-	define({
-	  tag: 'span',
-	  name: 'HTMLSpanElement',
-	  ctor: function HTMLSpanElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  }
-	});
-
-	define({
-	  tag: 'style',
-	  name: 'HTMLStyleElement',
-	  ctor: function HTMLStyleElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    media: String,
-	    type: String,
-	    scoped: Boolean
-	  }
-	});
-
-	define({
-	  tag: 'caption',
-	  name: 'HTMLTableCaptionElement',
-	  ctor: function HTMLTableCaptionElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    // Obsolete
-	    align: String,
-	  }
-	});
-
-
-	define({
-	  name: 'HTMLTableCellElement',
-	  ctor: function HTMLTableCellElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    colSpan: {type: "unsigned long", default: 1},
-	    rowSpan: {type: "unsigned long", default: 1},
-	    //XXX Also reflect settable token list headers
-	    scope: { type: ['row','col','rowgroup','colgroup'], missing: '' },
-	    abbr: String,
-	    // Obsolete
-	    align: String,
-	    axis: String,
-	    height: String,
-	    width: String,
-	    ch: { name: 'char', type: String },
-	    chOff: { name: 'charoff', type: String },
-	    noWrap: Boolean,
-	    vAlign: String,
-	    bgColor: { type: String, treatNullAsEmptyString: true },
-	  }
-	});
-
-	define({
-	  tags: ['col', 'colgroup'],
-	  name: 'HTMLTableColElement',
-	  ctor: function HTMLTableColElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    span: {type: 'limited unsigned long with fallback', default: 1, min: 1},
-	    // Obsolete
-	    align: String,
-	    ch: { name: 'char', type: String },
-	    chOff: { name: 'charoff', type: String },
-	    vAlign: String,
-	    width: String,
-	  }
-	});
-
-	define({
-	  tag: 'table',
-	  name: 'HTMLTableElement',
-	  ctor: function HTMLTableElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    rows: { get: function() {
-	      return this.getElementsByTagName('tr');
-	    }}
-	  },
-	  attributes: {
-	    // Obsolete
-	    align: String,
-	    border: String,
-	    frame: String,
-	    rules: String,
-	    summary: String,
-	    width: String,
-	    bgColor: { type: String, treatNullAsEmptyString: true },
-	    cellPadding: { type: String, treatNullAsEmptyString: true },
-	    cellSpacing: { type: String, treatNullAsEmptyString: true },
-	  }
-	});
-
-	define({
-	  tag: 'template',
-	  name: 'HTMLTemplateElement',
-	  ctor: function HTMLTemplateElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	    this._contentFragment = doc._templateDoc.createDocumentFragment();
-	    this._contentFragment._host = this;
-	  },
-	  props: {
-	    content: { get: function() { return this._contentFragment; } },
-	    serialize: { value: function() { return this.content.serialize(); } },
-	    cloneNode: {
-	      value: function(deep) {
-	        var clone = HTMLElement.prototype.cloneNode.call(this, deep);
-	        if (deep) {
-	          clone._contentFragment = this._contentFragment.cloneNode(true);
-	          clone._contentFragment._host = clone;
-	        }
-	        return clone;
-	      }
-	    }
-	  }
-	});
-
-	define({
-	  tag: 'tr',
-	  name: 'HTMLTableRowElement',
-	  ctor: function HTMLTableRowElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    cells: { get: function() {
-	      return this.querySelectorAll('td,th');
-	    }}
-	  },
-	  attributes: {
-	    // Obsolete
-	    align: String,
-	    ch: { name: 'char', type: String },
-	    chOff: { name: 'charoff', type: String },
-	    vAlign: String,
-	    bgColor: { type: String, treatNullAsEmptyString: true },
-	  },
-	});
-
-	define({
-	  tags: ['thead', 'tfoot', 'tbody'],
-	  name: 'HTMLTableSectionElement',
-	  ctor: function HTMLTableSectionElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    rows: { get: function() {
-	      return this.getElementsByTagName('tr');
-	    }}
-	  },
-	  attributes: {
-	    // Obsolete
-	    align: String,
-	    ch: { name: 'char', type: String },
-	    chOff: { name: 'charoff', type: String },
-	    vAlign: String,
-	  }
-	});
-
-	define({
-	  tag: 'textarea',
-	  name: 'HTMLTextAreaElement',
-	  ctor: function HTMLTextAreaElement(doc, localName, prefix) {
-	    HTMLFormElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    form: formAssociatedProps.form,
-	    type: { get: function() { return 'textarea'; } },
-	    defaultValue: {
-	      get: function() { return this.textContent; },
-	      set: function(v) { this.textContent = v; },
-	    },
-	    value: {
-	      get: function() { return this.defaultValue; /* never dirty */ },
-	      set: function(v) {
-	        // This isn't completely correct: according to the spec, this
-	        // should "dirty" the API value, and result in
-	        // `this.value !== this.defaultValue`.  But for most of what
-	        // folks want to do, this implementation should be fine:
-	        this.defaultValue = v;
-	      },
-	    },
-	    textLength: { get: function() { return this.value.length; } },
-	  },
-	  attributes: {
-	    autocomplete: String, // It's complicated
-	    name: String,
-	    disabled: Boolean,
-	    autofocus: Boolean,
-	    placeholder: String,
-	    wrap: String,
-	    dirName: String,
-	    required: Boolean,
-	    readOnly: Boolean,
-	    rows: {type: 'limited unsigned long with fallback', default: 2 },
-	    cols: {type: 'limited unsigned long with fallback', default: 20 },
-	    maxLength: {type: 'unsigned long', min: 0, setmin: 0, default: -1},
-	    minLength: {type: 'unsigned long', min: 0, setmin: 0, default: -1},
-	    inputMode: { type: [ "verbatim", "latin", "latin-name", "latin-prose", "full-width-latin", "kana", "kana-name", "katakana", "numeric", "tel", "email", "url" ], missing: '' },
-	  }
-	});
-
-	define({
-	  tag: 'time',
-	  name: 'HTMLTimeElement',
-	  ctor: function HTMLTimeElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    dateTime: String,
-	    pubDate: Boolean
-	  }
-	});
-
-	define({
-	  tag: 'title',
-	  name: 'HTMLTitleElement',
-	  ctor: function HTMLTitleElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    text: { get: function() {
-	      return this.textContent;
-	    }}
-	  }
-	});
-
-	define({
-	  tag: 'ul',
-	  name: 'HTMLUListElement',
-	  ctor: function HTMLUListElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    type: String,
-	    // Obsolete
-	    compact: Boolean,
-	  }
-	});
-
-	define({
-	  name: 'HTMLMediaElement',
-	  ctor: function HTMLMediaElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    src: URL,
-	    crossOrigin: CORS,
-	    preload: { type:["metadata", "none", "auto", {value: "", alias: "auto"}], missing: 'auto' },
-	    loop: Boolean,
-	    autoplay: Boolean,
-	    mediaGroup: String,
-	    controls: Boolean,
-	    defaultMuted: {name: "muted", type: Boolean}
-	  }
-	});
-
-	define({
-	  name: 'HTMLAudioElement',
-	  tag: 'audio',
-	  superclass: htmlElements.HTMLMediaElement,
-	  ctor: function HTMLAudioElement(doc, localName, prefix) {
-	    htmlElements.HTMLMediaElement.call(this, doc, localName, prefix);
-	  }
-	});
-
-	define({
-	  name: 'HTMLVideoElement',
-	  tag: 'video',
-	  superclass: htmlElements.HTMLMediaElement,
-	  ctor: function HTMLVideoElement(doc, localName, prefix) {
-	    htmlElements.HTMLMediaElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    poster: URL,
-	    width: {type: "unsigned long", min: 0, default: 0 },
-	    height: {type: "unsigned long", min: 0, default: 0 }
-	  }
-	});
-
-	define({
-	  tag: 'td',
-	  name: 'HTMLTableDataCellElement',
-	  superclass: htmlElements.HTMLTableCellElement,
-	  ctor: function HTMLTableDataCellElement(doc, localName, prefix) {
-	    htmlElements.HTMLTableCellElement.call(this, doc, localName, prefix);
-	  }
-	});
-
-	define({
-	  tag: 'th',
-	  name: 'HTMLTableHeaderCellElement',
-	  superclass: htmlElements.HTMLTableCellElement,
-	  ctor: function HTMLTableHeaderCellElement(doc, localName, prefix) {
-	    htmlElements.HTMLTableCellElement.call(this, doc, localName, prefix);
-	  },
-	});
-
-	define({
-	  tag: 'frameset',
-	  name: 'HTMLFrameSetElement',
-	  ctor: function HTMLFrameSetElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  }
-	});
-
-	define({
-	  tag: 'frame',
-	  name: 'HTMLFrameElement',
-	  ctor: function HTMLFrameElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  }
-	});
-
-	define({
-	  tag: 'canvas',
-	  name: 'HTMLCanvasElement',
-	  ctor: function HTMLCanvasElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    getContext: { value: utils.nyi },
-	    probablySupportsContext: { value: utils.nyi },
-	    setContext: { value: utils.nyi },
-	    transferControlToProxy: { value: utils.nyi },
-	    toDataURL: { value: utils.nyi },
-	    toBlob: { value: utils.nyi }
-	  },
-	  attributes: {
-	    width: { type: "unsigned long", default: 300},
-	    height: { type: "unsigned long", default: 150}
-	  }
-	});
-
-	define({
-	  tag: 'dialog',
-	  name: 'HTMLDialogElement',
-	  ctor: function HTMLDialogElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    show: { value: utils.nyi },
-	    showModal: { value: utils.nyi },
-	    close: { value: utils.nyi }
-	  },
-	  attributes: {
-	    open: Boolean,
-	    returnValue: String
-	  }
-	});
-
-	define({
-	  tag: 'menuitem',
-	  name: 'HTMLMenuItemElement',
-	  ctor: function HTMLMenuItemElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  props: {
-	    // The menuitem's label
-	    _label: {
-	      get: function() {
-	        var val = this._getattr('label');
-	        if (val !== null && val !== '') { return val; }
-	        val = this.textContent;
-	        // Strip and collapse whitespace
-	        return val.replace(/[ \t\n\f\r]+/g, ' ').trim();
-	      }
-	    },
-	    // The menuitem label IDL attribute
-	    label: {
-	      get: function() {
-	        var val = this._getattr('label');
-	        if (val !== null) { return val; }
-	        return this._label;
-	      },
-	      set: function(v) {
-	        this._setattr('label', v);
-	      },
-	    }
-	  },
-	  attributes: {
-	    type: { type: ["command","checkbox","radio"], missing: 'command' },
-	    icon: URL,
-	    disabled: Boolean,
-	    checked: Boolean,
-	    radiogroup: String,
-	    default: Boolean
-	  }
-	});
-
-	define({
-	  tag: 'source',
-	  name: 'HTMLSourceElement',
-	  ctor: function HTMLSourceElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    srcset: String,
-	    sizes: String,
-	    media: String,
-	    src: URL,
-	    type: String,
-	    width: String,
-	    height: String,
-	  }
-	});
-
-	define({
-	  tag: 'track',
-	  name: 'HTMLTrackElement',
-	  ctor: function HTMLTrackElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    src: URL,
-	    srclang: String,
-	    label: String,
-	    default: Boolean,
-	    kind: { type: ["subtitles", "captions", "descriptions", "chapters", "metadata"], missing: 'subtitles', invalid: 'metadata' },
-	  },
-	  props: {
-	    NONE: { get: function() { return 0; } },
-	    LOADING: { get: function() { return 1; } },
-	    LOADED: { get: function() { return 2; } },
-	    ERROR: { get: function() { return 3; } },
-	    readyState: { get: utils.nyi },
-	    track: { get: utils.nyi }
-	  }
-	});
-
-	define({
-	  // obsolete
-	  tag: 'font',
-	  name: 'HTMLFontElement',
-	  ctor: function HTMLFontElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    color: { type: String, treatNullAsEmptyString: true },
-	    face: { type: String },
-	    size: { type: String },
-	  },
-	});
-
-	define({
-	  // obsolete
-	  tag: 'dir',
-	  name: 'HTMLDirectoryElement',
-	  ctor: function HTMLDirectoryElement(doc, localName, prefix) {
-	    HTMLElement.call(this, doc, localName, prefix);
-	  },
-	  attributes: {
-	    compact: Boolean,
-	  },
-	});
-
-	define({
-	  tags: [
-	    "abbr", "address", "article", "aside", "b", "bdi", "bdo", "cite", "content", "code",
-	    "dd", "dfn", "dt", "em", "figcaption", "figure", "footer", "header", "hgroup", "i", "kbd",
-	    "main", "mark", "nav", "noscript", "rb", "rp", "rt", "rtc",
-	    "ruby", "s", "samp", "section", "small", "strong", "sub", "summary", "sup", "u", "var", "wbr",
-	    // Legacy elements
-	    "acronym", "basefont", "big", "center", "nobr", "noembed", "noframes",
-	    "plaintext", "strike", "tt"
-	  ]
-	});
-	return htmlelts;
-}
-
 var svg = {};
 
 var hasRequiredSvg;
@@ -8647,7 +9784,8 @@ function requireDocument () {
 	var Element = requireElement();
 	var Text = requireText();
 	var Comment = requireComment();
-	var Event = requireEvent();
+	var events = requireEvents();
+	var Event = events.Event;
 	var DocumentFragment = requireDocumentFragment();
 	var ProcessingInstruction = requireProcessingInstruction();
 	var DOMImplementation = requireDOMImplementation();
@@ -8656,7 +9794,6 @@ function requireDocument () {
 	var NodeFilter = requireNodeFilter();
 	var URL = requireURL();
 	var select = requireSelect();
-	var events = requireEvents();
 	var xml = requireXmlnames();
 	var html = requireHtmlelts();
 	var svg = requireSvg();
@@ -8698,7 +9835,18 @@ function requireDocument () {
 	  // We may need to update this mapping every time a node is rooted
 	  // or uprooted, and any time an attribute is added, removed or changed
 	  // on a rooted element.
-	  this.byId = Object.create(null);
+	  //
+	  // The mapping is built lazily: it stays null until something actually
+	  // looks an element up by id, and only then is it populated from the
+	  // nodes currently rooted in this document.  After that it is kept up to
+	  // date by root()/uproot() and by the id attribute change handler, just as
+	  // it always was.  Documents that are never queried by id -- in particular
+	  // the private documents the fragment parser creates and throws away for
+	  // every innerHTML assignment -- no longer pay for an index nobody reads.
+	  //
+	  // A Map keeps ids such as `1023` out of sparse object-index storage, the
+	  // same reason Element uses one for qualified attribute names.
+	  this._byId = null;
 
 	  // This property holds a monotonically increasing value akin to
 	  // a timestamp used to record the last modification time of nodes
@@ -8715,7 +9863,9 @@ function requireDocument () {
 	  event: 'Event',
 	  customevent: 'CustomEvent',
 	  uievent: 'UIEvent',
-	  mouseevent: 'MouseEvent'
+	  mouseevent: 'MouseEvent',
+	  keyboardevent: 'KeyboardEvent',
+	  keyevent: 'KeyboardEvent'
 	};
 
 	// Certain arguments to document.createEvent() must be treated specially
@@ -8724,7 +9874,8 @@ function requireDocument () {
 	  htmlevents: 'event',
 	  mouseevents: 'mouseevent',
 	  mutationevents: 'mutationevent',
-	  uievents: 'uievent'
+	  uievents: 'uievent',
+	  keyevents: 'keyboardevent'
 	};
 
 	var mirrorAttr = function(f, name, defaultValue) {
@@ -8885,7 +10036,36 @@ function requireDocument () {
 	    var constructor = events[supportedEvents[name]];
 
 	    if (constructor) {
-	      var e = new constructor();
+	      var e = new constructor('');
+	      if (!('_initialized' in e)) {
+	        var origInitEvent = e.initEvent;
+	        Object.defineProperty(e, 'initEvent', {
+	          value: function initEvent(type, bubbles, cancelable) {
+	            this._initialized = true;
+	            if (this._dispatching) return;
+	            this._propagationStopped = false;
+	            this._immediatePropagationStopped = false;
+	            if (origInitEvent) origInitEvent.call(this, type, bubbles, cancelable);
+	          },
+	          configurable: true,
+	          writable: true
+	        });
+	        if (name === 'customevent' && typeof e.initCustomEvent !== 'function') {
+	          Object.defineProperty(e, 'initCustomEvent', {
+	            value: function initCustomEvent(type, bubbles, cancelable, detail) {
+	              this.initEvent(type, bubbles, cancelable);
+	              Object.defineProperty(this, 'detail', {
+	                value: detail,
+	                configurable: true,
+	                enumerable: true,
+	                writable: true
+	              });
+	            },
+	            configurable: true,
+	            writable: true
+	          });
+	        }
+	      }
 	      e._initialized = false;
 	      return e;
 	    }
@@ -8966,7 +10146,9 @@ function requireDocument () {
 	  }},
 
 	  getElementById: { value: function(id) {
-	    var n = this.byId[id];
+	    // Coercion can mutate the document, so do it before building the index.
+	    id = String(id);
+	    var n = this._idIndex().get(id);
 	    if (!n) return null;
 	    if (n instanceof MultiId) { // there was more than one element with this id
 	      return n.getFirst();
@@ -8976,7 +10158,29 @@ function requireDocument () {
 
 	  _hasMultipleElementsWithId: { value: function(id) {
 	    // Used internally by querySelectorAll optimization
-	    return (this.byId[id] instanceof MultiId);
+	    return (this._idIndex().get(id) instanceof MultiId);
+	  }},
+
+	  // The id -> element map, materialized on demand.  Everything that reads the
+	  // index goes through here; everything that writes it (addId/delId) leaves it
+	  // alone while it is absent.
+	  _idIndex: { value: function _idIndex() {
+	    var byId = this._byId;
+	    if (byId !== null) return byId;
+	    byId = this._byId = new Map();
+	    // Populate from the elements rooted in this document right now.  _nodes
+	    // is the registry root() and uproot() maintain, so walking it -- rather
+	    // than the tree -- gives exactly the entries the index would hold had it
+	    // been kept up to date all along, and needs no traversal state.
+	    var nodes = this._nodes;
+	    for (var nid = 1, end = this._nextnid; nid < end; nid++) {
+	      var n = nodes[nid];
+	      if (n !== undefined && n.nodeType === Node.ELEMENT_NODE) {
+	        var id = n.getAttributeNS(null, 'id');
+	        if (id) this.addId(id, n);
+	      }
+	    }
+	    return byId;
 	  }},
 
 	  // Just copy this method from the Element prototype
@@ -9269,16 +10473,18 @@ function requireDocument () {
 
 	  // Add a mapping from  id to n for n.ownerDocument
 	  addId: { value: function addId(id, n) {
-	    var val = this.byId[id];
+	    var byId = this._byId;
+	    if (byId === null) return; // no index yet; it will pick n up when built
+	    var val = byId.get(id);
 	    if (!val) {
-	      this.byId[id] = n;
+	      byId.set(id, n);
 	    }
 	    else {
 	      // TODO: Add a way to opt-out console warnings
 	      //console.warn('Duplicate element id ' + id);
 	      if (!(val instanceof MultiId)) {
 	        val = new MultiId(val);
-	        this.byId[id] = val;
+	        byId.set(id, val);
 	      }
 	      val.add(n);
 	    }
@@ -9286,17 +10492,19 @@ function requireDocument () {
 
 	  // Delete the mapping from id to n for n.ownerDocument
 	  delId: { value: function delId(id, n) {
-	    var val = this.byId[id];
+	    var byId = this._byId;
+	    if (byId === null) return; // no index yet; nothing to remove n from
+	    var val = byId.get(id);
 	    utils.assert(val);
 
 	    if (val instanceof MultiId) {
 	      val.del(n);
 	      if (val.length === 1) { // convert back to a single node
-	        this.byId[id] = val.downgrade();
+	        byId.set(id, val.downgrade());
 	      }
 	    }
 	    else {
-	      this.byId[id] = undefined;
+	      byId.delete(id);
 	    }
 	  }},
 
@@ -9356,7 +10564,7 @@ function requireDocument () {
 	  }},
 
 	  querySelector: { value: function(selector) {
-	    return select(selector, this)[0];
+	    return select(selector, this)[0] ?? null;
 	  }},
 
 	  querySelectorAll: { value: function(selector) {
@@ -9412,8 +10620,10 @@ function requireDocument () {
 	  n.ownerDocument._nodes[n._nid] = n;
 	  // Manage id to element mapping
 	  if (n.nodeType === Node.ELEMENT_NODE) {
-	    var id = n.getAttribute('id');
-	    if (id) n.ownerDocument.addId(id, n);
+	    if (n.ownerDocument._byId !== null) {
+	      var id = n.getAttributeNS(null, 'id');
+	      if (id) n.ownerDocument.addId(id, n);
+	    }
 
 	    // Script elements need to know when they're inserted
 	    // into the document
@@ -9423,8 +10633,8 @@ function requireDocument () {
 
 	function uproot(n) {
 	  // Manage id to element mapping
-	  if (n.nodeType === Node.ELEMENT_NODE) {
-	    var id = n.getAttribute('id');
+	  if (n.nodeType === Node.ELEMENT_NODE && n.ownerDocument._byId !== null) {
+	    var id = n.getAttributeNS(null, 'id');
 	    if (id) n.ownerDocument.delId(id, n);
 	  }
 	  n.ownerDocument._nodes[n._nid] = undefined;
@@ -9433,52 +10643,70 @@ function requireDocument () {
 
 	function recursivelyRoot(node) {
 	  root(node);
-	  // XXX:
-	  // accessing childNodes on a leaf node creates a new array the
-	  // first time, so be careful to write this loop so that it
-	  // doesn't do that. node is polymorphic, so maybe this is hard to
-	  // optimize?  Try switching on nodeType?
-	/*
-	  if (node.hasChildNodes()) {
-	    var kids = node.childNodes;
-	    for(var i = 0, n = kids.length;  i < n; i++)
-	      recursivelyRoot(kids[i]);
-	  }
-	*/
-	  if (node.nodeType === Node.ELEMENT_NODE) {
-	    for (var kid = node.firstChild; kid !== null; kid = kid.nextSibling)
-	      recursivelyRoot(kid);
+	  if (node.nodeType === Node.ELEMENT_NODE && node.firstChild !== null) {
+	    visitSubtreeChildren(node.firstChild, root, undefined, true);
 	  }
 	}
 
 	function recursivelyUproot(node) {
 	  uproot(node);
-	  for (var kid = node.firstChild; kid !== null; kid = kid.nextSibling)
-	      recursivelyUproot(kid);
+	  if (node.firstChild !== null) {
+	    visitSubtreeChildren(node.firstChild, uproot, undefined, false);
+	  }
 	}
 
 	function recursivelySetOwner(node, owner) {
-	  node.ownerDocument = owner;
-	  node._lastModTime = undefined; // mod times are document-based
-	  if (Object.prototype.hasOwnProperty.call(node, '_tagName')) {
-	    node._tagName = undefined; // Element subclasses might need to change case
+	  setOwner(node, owner);
+	  if (node.firstChild !== null) {
+	    visitSubtreeChildren(node.firstChild, setOwner, owner, false);
 	  }
-	  for (var kid = node.firstChild; kid !== null; kid = kid.nextSibling)
-	    recursivelySetOwner(kid, owner);
 	}
 
-	// A class for storing multiple nodes with the same ID
+	function setOwner(node, owner) {
+	  node.ownerDocument = owner;
+	  node._lastModTime = undefined; // mod times are document-based
+	  if (node._tagName !== undefined) {
+	    node._tagName = undefined; // Element subclasses might need to change case
+	  }
+	}
+
+	// Preorder traversal without recursive calls or childNodes array allocation.
+	function visitSubtreeChildren(node, visit, argument, elementChildrenOnly) {
+	  var parents = null;
+	  while (true) {
+	    visit(node, argument);
+	    if ((!elementChildrenOnly || node.nodeType === Node.ELEMENT_NODE) &&
+	        node.firstChild !== null) {
+	      if (parents === null) parents = [];
+	      parents.push(node);
+	      node = node.firstChild;
+	      continue;
+	    }
+	    while (node.nextSibling === null) {
+	      if (parents === null || parents.length === 0) return;
+	      node = parents.pop();
+	    }
+	    node = node.nextSibling;
+	  }
+	}
+
+	// A class for storing multiple nodes with the same ID.
+	//
+	// A Map keeps the node ids used as keys out of sparse object-index storage:
+	// a plain object keyed by integers gets an elements backing store sized to
+	// the largest key, which for node ids means one as large as the document for
+	// every id that is duplicated.
 	function MultiId(node) {
-	  this.nodes = Object.create(null);
-	  this.nodes[node._nid] = node;
+	  this.nodes = new Map();
+	  this.nodes.set(node._nid, node);
 	  this.length = 1;
 	  this.firstNode = undefined;
 	}
 
 	// Add a node to the list, with O(1) time
 	MultiId.prototype.add = function(node) {
-	  if (!this.nodes[node._nid]) {
-	    this.nodes[node._nid] = node;
+	  if (!this.nodes.has(node._nid)) {
+	    this.nodes.set(node._nid, node);
 	    this.length++;
 	    this.firstNode = undefined;
 	  }
@@ -9486,8 +10714,7 @@ function requireDocument () {
 
 	// Remove a node from the list, with O(1) time
 	MultiId.prototype.del = function(node) {
-	  if (this.nodes[node._nid]) {
-	    delete this.nodes[node._nid];
+	  if (this.nodes.delete(node._nid)) {
 	    this.length--;
 	    this.firstNode = undefined;
 	  }
@@ -9499,13 +10726,13 @@ function requireDocument () {
 	MultiId.prototype.getFirst = function() {
 	  /* jshint bitwise: false */
 	  if (!this.firstNode) {
-	    var nid;
-	    for (nid in this.nodes) {
-	      if (this.firstNode === undefined ||
-	        this.firstNode.compareDocumentPosition(this.nodes[nid]) & Node.DOCUMENT_POSITION_PRECEDING) {
-	        this.firstNode = this.nodes[nid];
+	    var self = this;
+	    this.nodes.forEach(function(node) {
+	      if (self.firstNode === undefined ||
+	        self.firstNode.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING) {
+	        self.firstNode = node;
 	      }
-	    }
+	    });
 	  }
 	  return this.firstNode;
 	};
@@ -9513,10 +10740,7 @@ function requireDocument () {
 	// If there is only one node left, return it. Otherwise return "this".
 	MultiId.prototype.downgrade = function() {
 	  if (this.length === 1) {
-	    var nid;
-	    for (nid in this.nodes) {
-	      return this.nodes[nid];
-	    }
+	    return this.nodes.values().next().value;
 	  }
 	  return this;
 	};
@@ -11219,6 +12443,10 @@ function requireHTMLParser () {
 	HTMLParser.ElementStack = function ElementStack() {
 	  this.elements = [];
 	  this.top = null; // stack.top is the "current node" in the spec
+	  this.paragraphs = 0;
+	  // Paragraphs and boundaries since the first open paragraph, in stack order.
+	  // Element references remain valid when formatting elements are spliced into the stack.
+	  this.paragraphScopes = [];
 	};
 
 	/*
@@ -11231,12 +12459,43 @@ function requireHTMLParser () {
 
 	HTMLParser.ElementStack.prototype.push = function(e) {
 	  this.elements.push(e);
+	  var namespace = e.namespaceURI;
+	  var tag = namespace === NAMESPACE.HTML || this.paragraphs !== 0 ? e.localName : undefined;
+	  if (namespace === NAMESPACE.HTML && tag === 'p') {
+	    this.paragraphs++;
+	    this.paragraphScopes.push(e);
+	  }
+	  else if (this.paragraphs !== 0) {
+	    var boundaries = inButtonScopeSet[namespace];
+	    if (boundaries && boundaries[tag]) this.paragraphScopes.push(e);
+	  }
 	  this.top = e;
 	};
 
 	HTMLParser.ElementStack.prototype.pop = function(e) {
-	  this.elements.pop();
+	  var popped = this.elements.pop();
+	  if (this.paragraphs !== 0 && popped &&
+	      popped === this.paragraphScopes[this.paragraphScopes.length-1]) {
+	    this.paragraphScopes.pop();
+	    if (isA(popped, 'p')) this.paragraphs--;
+	    if (this.paragraphs === 0) this.paragraphScopes.length = 0;
+	  }
 	  this.top = this.elements[this.elements.length-1];
+	};
+
+	HTMLParser.ElementStack.prototype.truncate = function(length) {
+	  if (this.paragraphs !== 0) {
+	    for (var i = this.elements.length-1; i >= length; i--) {
+	      var e = this.elements[i];
+	      if (e === this.paragraphScopes[this.paragraphScopes.length-1]) {
+	        this.paragraphScopes.pop();
+	        if (isA(e, 'p')) this.paragraphs--;
+	      }
+	    }
+	    if (this.paragraphs === 0) this.paragraphScopes.length = 0;
+	  }
+	  this.elements.length = length;
+	  this.top = this.elements[length-1];
 	};
 
 	// Pop elements off the stack up to and including the first
@@ -11246,8 +12505,7 @@ function requireHTMLParser () {
 	    var e = this.elements[i];
 	    if (isA(e, tag)) break;
 	  }
-	  this.elements.length = i;
-	  this.top = this.elements[i-1];
+	  this.truncate(i);
 	};
 
 	// Pop elements off the stack up to and including the first
@@ -11256,8 +12514,7 @@ function requireHTMLParser () {
 	  for(var i = this.elements.length-1; i > 0; i--) {
 	    if (this.elements[i] instanceof type) break;
 	  }
-	  this.elements.length = i;
-	  this.top = this.elements[i-1];
+	  this.truncate(i);
 	};
 
 	// Pop elements off the stack up to and including the element e.
@@ -11267,8 +12524,7 @@ function requireHTMLParser () {
 	  for(var i = this.elements.length-1; i > 0; i--) {
 	    if (this.elements[i] === e) break;
 	  }
-	  this.elements.length = i;
-	  this.top = this.elements[i-1];
+	  this.truncate(i);
 	};
 
 	// Remove a specific element from the stack.
@@ -11277,8 +12533,18 @@ function requireHTMLParser () {
 	  if (this.top === e) this.pop();
 	  else {
 	    var idx = this.elements.lastIndexOf(e);
-	    if (idx !== -1)
+	    if (idx !== -1) {
+	      if (this.paragraphs !== 0) {
+	        var paragraph = isA(e, 'p');
+	        if (paragraph || isA(e, inButtonScopeSet)) {
+	          var scopeIndex = this.paragraphScopes.lastIndexOf(e);
+	          if (scopeIndex !== -1) this.paragraphScopes.splice(scopeIndex, 1);
+	          if (paragraph) this.paragraphs--;
+	          if (this.paragraphs === 0) this.paragraphScopes.length = 0;
+	        }
+	      }
 	      this.elements.splice(idx, 1);
+	    }
 	  }
 	};
 
@@ -11287,8 +12553,7 @@ function requireHTMLParser () {
 	  for(var i = this.elements.length-1; i > 0; i--) {
 	    if (isA(this.elements[i], set)) break;
 	  }
-	  this.elements.length = i+1;
-	  this.top = this.elements[i];
+	  this.truncate(i+1);
 	};
 
 	HTMLParser.ElementStack.prototype.contains = function(tag) {
@@ -11337,6 +12602,11 @@ function requireHTMLParser () {
 	};
 
 	HTMLParser.ElementStack.prototype.inButtonScope = function(tag) {
+	  if (tag === 'p') {
+	    // A paragraph outside the innermost boundary cannot be in button scope.
+	    return this.paragraphs !== 0 &&
+	      isA(this.paragraphScopes[this.paragraphScopes.length-1], 'p');
+	  }
 	  return this.inSpecificScope(tag, inButtonScopeSet);
 	};
 
@@ -11370,8 +12640,7 @@ function requireHTMLParser () {
 	    if (!isA(this.elements[i], endTagSet)) break;
 	  }
 
-	  this.elements.length = i+1;
-	  this.top = this.elements[i];
+	  this.truncate(i+1);
 	};
 
 	/***
@@ -11437,6 +12706,8 @@ function requireHTMLParser () {
 	    for(var i = 0, n = oldattrs.length; i < n; i++) {
 	      var oldname = oldattrs[i][0];
 	      var oldval = oldattrs[i][1];
+	      // Bare attributes have an empty string value in the DOM.
+	      if (oldval === undefined) oldval = "";
 	      if (!newelt.hasAttribute(oldname)) return false;
 	      if (newelt.getAttribute(oldname) !== oldval) return false;
 	    }
@@ -11539,6 +12810,7 @@ function requireHTMLParser () {
 	  var doctypepublicbuf = [];
 	  var doctypesystembuf = [];
 	  var attributes = [];
+	  var attributeNames = null;
 	  var is_end_tag = false;
 
 	  // Tree builder state
@@ -11894,8 +13166,21 @@ function requireHTMLParser () {
 	  function addAttribute(name,value) {
 	    // Make sure there isn't already an attribute with this name
 	    // If there is, ignore this one.
-	    for(var i = 0; i < attributes.length; i++) {
-	      if (attributes[i][0] === name) return;
+	    // Avoid allocating an index for small tags, but bound the linear scan.
+	    if (attributes.length < 24) {
+	      for (var i = 0; i < attributes.length; i++) {
+	        if (attributes[i][0] === name) return;
+	      }
+	    }
+	    else {
+	      if (!attributeNames) {
+	        attributeNames = new Set();
+	        for (var j = 0; j < attributes.length; j++) {
+	          attributeNames.add(attributes[j][0]);
+	        }
+	      }
+	      if (attributeNames.has(name)) return;
+	      attributeNames.add(name);
 	    }
 
 	    if (value !== undefined) {
@@ -11929,13 +13214,7 @@ function requireHTMLParser () {
 	      break;
 	    }
 
-	    // Make sure there isn't already an attribute with this name
-	    // If there is, ignore this one.
-	    for(var i = 0; i < attributes.length; i++) {
-	      if (attributes[i][0] === name) return true;
-	    }
-
-	    attributes.push([name, value]);
+	    addAttribute(name, value);
 	    return true;
 	  }
 
@@ -11943,11 +13222,13 @@ function requireHTMLParser () {
 	    is_end_tag = false;
 	    tagnamebuf = "";
 	    attributes.length = 0;
+	    attributeNames = null;
 	  }
 	  function beginEndTagName() {
 	    is_end_tag = true;
 	    tagnamebuf = "";
 	    attributes.length = 0;
+	    attributeNames = null;
 	  }
 
 	  function beginTempBuf() { tempbuf.length = 0; }
@@ -12750,7 +14031,7 @@ function requireHTMLParser () {
 	    // It means that document.write() can't write into the doc anymore.
 	    delete doc._parser;
 
-	    stack.elements.length = 0; // pop everything off
+	    stack.truncate(0); // pop everything off
 
 	    // If there is a window object associated with the document
 	    // then trigger an load event on it

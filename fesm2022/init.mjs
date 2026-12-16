@@ -1,5 +1,5 @@
 /**
- * @license Angular v21.2.27+sha-464a7c9
+ * @license Angular v21.2.27+sha-e399604
  * (c) 2010-2026 Google LLC. https://angular.dev/
  * License: MIT
  */
@@ -8,7 +8,6 @@ import domino from '../third_party/domino/bundled-domino.mjs';
 
 function applyShims() {
   Object.assign(globalThis, domino.impl);
-  globalThis['KeyboardEvent'] = domino.impl.Event;
 }
 
 applyShims();

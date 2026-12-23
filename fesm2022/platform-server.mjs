@@ -1,5 +1,5 @@
 /**
- * @license Angular v22.3.4+sha-74c6730
+ * @license Angular v22.3.4+sha-7f1b2db
  * (c) 2010-2026 Google LLC. https://angular.dev/
  * License: MIT
  */
@@ -293,7 +293,7 @@ function isHostAllowed(hostname, allowedHosts, port) {
   return false;
 }
 
-const VERSION = /* @__PURE__ */new Version('22.3.4+sha-74c6730');
+const VERSION = /* @__PURE__ */new Version('22.3.4+sha-7f1b2db');
 
 export { BEFORE_APP_SERIALIZED, INITIAL_CONFIG, PlatformState, VERSION, platformServer, provideServerRendering, renderApplication, renderModule, SERVER_CONTEXT as ɵSERVER_CONTEXT, isHostAllowed as ɵisHostAllowed, renderInternal as ɵrenderInternal };
 //# sourceMappingURL=platform-server.mjs.map

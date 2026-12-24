@@ -1,6 +1,6 @@
 {
   "name": "@angular/platform-server",
-  "version": "22.3.4+sha-ddee881",
+  "version": "22.3.4+sha-9626413",
   "description": "Angular - library for using Angular in Node.js",
   "author": "angular",
   "license": "MIT",
@@ -8,10 +8,10 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "peerDependencies": {
-    "@angular/common": "22.3.4+sha-ddee881",
-    "@angular/compiler": "22.3.4+sha-ddee881",
-    "@angular/core": "22.3.4+sha-ddee881",
-    "@angular/platform-browser": "22.3.4+sha-ddee881",
+    "@angular/common": "22.3.4+sha-9626413",
+    "@angular/compiler": "22.3.4+sha-9626413",
+    "@angular/core": "22.3.4+sha-9626413",
+    "@angular/platform-browser": "22.3.4+sha-9626413",
     "rxjs": "^6.5.3 || ^7.4.0"
   },
   "dependencies": {
